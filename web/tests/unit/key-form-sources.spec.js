@@ -2,19 +2,20 @@ import { expect } from 'chai';
 import { shallowMount } from '@vue/test-utils';
 import Vuetify from 'vuetify';
 import KeyForm from '@/components/KeyForm.vue';
+import mockAxios from './helpers/axiosMock';
 
 describe('KeyForm source tabs', () => {
   [false, true].forEach((supportStorages) => {
     it(`selects the source matching the visible tab (external storage: ${supportStorages})`, async () => {
+      const http = mockAxios();
+      http.respond(() => []);
       const wrapper = shallowMount(KeyForm, {
         vuetify: new Vuetify(),
         propsData: { itemId: 'new', projectId: 1, supportStorages },
         mocks: { $t: (key) => key },
-        methods: { beforeLoadData() { this.secretStorages = []; } },
       });
       try {
-        await wrapper.vm.$nextTick();
-        await wrapper.vm.$nextTick();
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
         const tabs = wrapper.findAll('v-tab-stub').wrappers.map((tab) => tab.text());
         expect(tabs).to.deep.equal(supportStorages
           ? ['uiLocal', 'uiStorage', 'uiEnv', 'uiFile'] : ['uiLocal', 'uiEnv', 'uiFile']);
@@ -29,6 +30,7 @@ describe('KeyForm source tabs', () => {
         await select('uiLocal', undefined);
       } finally {
         wrapper.destroy();
+        http.restore();
       }
     });
   });

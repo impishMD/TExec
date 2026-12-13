@@ -1,12 +1,10 @@
-version: "3.4"
-
 volumes:
   mariadb:
   postgres:
 
 services:
   mariadb:
-    image: mariadb:10.8
+    image: ${TEXEC_MARIADB_IMAGE:-mariadb:10.8}
     restart: always
     environment:
       MARIADB_ROOT_PASSWORD: root
@@ -16,10 +14,10 @@ services:
     volumes:
       - mariadb:/var/lib/mysql
     ports:
-      - 3306:3306
+      - 127.0.0.1:3306:3306
 
   postgres:
-    image: postgres:14.3
+    image: ${TEXEC_POSTGRES_IMAGE:-postgres:14}
     restart: always
     environment:
       POSTGRES_USER: texec
@@ -28,4 +26,4 @@ services:
     volumes:
       - postgres:/var/lib/postgresql
     ports:
-      - 5432:5432
+      - 127.0.0.1:5432:5432

@@ -1,6 +1,11 @@
 .git
 .github
 web/node_modules
+web/public/swagger/swagger-ui*
+web/public/swagger/oauth2-redirect.*
+web/public/swagger/LICENSE
+web/public/swagger/NOTICE
+web/public/swagger/api-docs.yml
 api/public
 !api/public/.gitkeep
 vendor

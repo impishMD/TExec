@@ -1,4 +1,10 @@
 module.exports = {
+  css: {
+    loaderOptions: {
+      sass: { sassOptions: { quietDeps: true } },
+      scss: { sassOptions: { quietDeps: true } },
+    },
+  },
   configureWebpack: {
     performance: {
       hints: false,

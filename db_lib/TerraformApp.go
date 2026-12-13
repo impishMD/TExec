@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	log "github.com/sirupsen/logrus"
@@ -23,89 +24,60 @@ type TerraformApp struct {
 	Template         db.Template
 	Repository       db.Repository
 	Inventory        db.Inventory
-	reader           terraformReader // reader
-	Name             string          // Name is the name of the terraform binary
-	PlanHasNoChanges bool            // PlanHasNoChanges is true if terraform plan has no changes
-	backendFilename  string          // backendFilename is the name of the backend file
+	statusMu         sync.RWMutex
+	status           task_logger.TaskStatus
+	Name             string // Name is the name of the terraform binary
+	PlanHasNoChanges bool   // PlanHasNoChanges is true if terraform plan has no changes
+	backendFilename  string // backendFilename is the name of the backend file
 }
 
-type terraformReader struct {
-	mu     sync.RWMutex
-	EOF    bool
-	status task_logger.TaskStatus
-	logger task_logger.Logger
+func (t *TerraformApp) getStatus() task_logger.TaskStatus {
+	t.statusMu.RLock()
+	defer t.statusMu.RUnlock()
+	return t.status
 }
 
-func (r *terraformReader) getStatus() task_logger.TaskStatus {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	return r.status
-}
-func (r *terraformReader) setStatus(status task_logger.TaskStatus) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.status = status
-}
-
-func (r *terraformReader) Read(p []byte) (n int, err error) {
-	if r.EOF {
-		return 0, io.EOF
+// Terragrunt 1.x requires explicit forwarding for commands such as workspace.
+// Preserve the configured engine and keep wrapper flags out of Terraform.
+func terragruntArgs(wrapper, args []string) []string {
+	out := []string{"run"}
+	var forwarded []string
+	hasPath := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--tf-path" || strings.HasPrefix(a, "--tf-path=") {
+			hasPath = true
+			out = append(out, a)
+			if a == "--tf-path" && i+1 < len(args) {
+				i++
+				out = append(out, args[i])
+			}
+			continue
+		}
+		forwarded = append(forwarded, a)
 	}
-
-	if r.getStatus() != task_logger.TaskWaitingConfirmation {
-		time.Sleep(time.Second * 3)
-		return 0, nil
-	}
-
-	for {
-		time.Sleep(time.Second * 3)
-		if r.getStatus().IsFinished() ||
-			r.getStatus() == task_logger.TaskConfirmed ||
-			r.getStatus() == task_logger.TaskRejected {
-			break
+	for _, a := range wrapper {
+		if a == "--tf-path" || strings.HasPrefix(a, "--tf-path=") {
+			hasPath = true
 		}
 	}
-
-	r.EOF = true
-
-	switch r.getStatus() {
-	case task_logger.TaskConfirmed:
-		copy(p, "yes\n")
-		r.logger.SetStatus(task_logger.TaskRunningStatus)
-		return 4, nil
-	case task_logger.TaskRejected:
-		copy(p, "no\n")
-		r.logger.SetStatus(task_logger.TaskRunningStatus)
-		return 3, nil
-	default:
-		copy(p, "\n")
-		return 1, nil
+	out = append(out, wrapper...)
+	if !hasPath {
+		out = append(out, "--tf-path=terraform")
 	}
+	return append(append(out, "--"), forwarded...)
 }
 
 func (t *TerraformApp) makeCmd(command string, args []string, environmentVars []string) *exec.Cmd {
 
-	if app, ok := util.Config.Apps[t.Name]; ok {
-		if app.AppPath != "" {
-			command = app.AppPath
-		}
-		if app.AppArgs != nil {
-			args = append(app.AppArgs, args...)
-		}
+	app := util.Config.Apps[t.Name]
+	if app.AppPath != "" {
+		command = app.AppPath
 	}
-
 	if t.Name == string(db.AppTerragrunt) {
-		hasTfPath := false
-		for i := 0; i < len(args); i++ {
-			a := args[i]
-			if a == "--tf-path" || strings.HasPrefix(a, "--tf-path=") {
-				hasTfPath = true
-				break
-			}
-		}
-		if !hasTfPath {
-			args = append(args, "--tf-path=terraform")
-		}
+		args = terragruntArgs(app.AppArgs, args)
+	} else {
+		args = append(append([]string{}, app.AppArgs...), args...)
 	}
 
 	cmd := exec.Command(command, args...) //nolint:gosec
@@ -124,23 +96,17 @@ func (t *TerraformApp) makeCmd(command string, args []string, environmentVars []
 	return cmd
 }
 
-func (t *TerraformApp) runCmd(command string, args []string) error {
-	cmd := t.makeCmd(command, args, nil)
-	finishLog := t.Logger.LogCmd(cmd)
-	defer finishLog()
-	return cmd.Run()
-}
-
 func (t *TerraformApp) GetFullPath() string {
 	return path.Join(t.Repository.GetFullPath(t.Template.ID), strings.TrimPrefix(t.Template.Playbook, "/"))
 }
 
 func (t *TerraformApp) SetLogger(logger task_logger.Logger) task_logger.Logger {
 	logger.AddStatusListener(func(status task_logger.TaskStatus) {
-		t.reader.setStatus(status)
+		t.statusMu.Lock()
+		t.status = status
+		t.statusMu.Unlock()
 	})
 
-	t.reader.logger = logger
 	t.Logger = logger
 	return logger
 }
@@ -180,31 +146,65 @@ func (t *TerraformApp) init(environmentVars []string, keyInstaller AccessKeyInst
 
 	cmd := t.makeCmd(t.Name, args, environmentVars)
 	cmd.Env = append(cmd.Env, keyInstallation.GetGitEnv()...)
+	return t.runInit(cmd)
+}
+
+// stdin must not block cmd.Wait when init exits silently, or when an error
+// message changes between Terraform, OpenTofu and Terragrunt versions.
+func (t *TerraformApp) runInit(cmd *exec.Cmd) error {
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	defer stdin.Close()
 	finishLog := t.Logger.LogCmd(cmd)
 	defer finishLog()
 
-	t.Logger.AddLogListener(func(new time.Time, msg string) {
-		s := strings.TrimSpace(msg)
-		if strings.Contains(s, "Do you want to copy ") {
-			t.Logger.SetStatus(task_logger.TaskWaitingConfirmation)
-		} else if strings.Contains(msg, "has been successfully initialized!") ||
-			strings.Contains(msg, "Error:") {
-			t.reader.EOF = true
+	prompt := make(chan struct{})
+	var once sync.Once
+	t.Logger.AddLogListener(func(_ time.Time, msg string) {
+		if strings.Contains(msg, "Do you want to copy ") {
+			once.Do(func() { close(prompt) })
 		}
 	})
 
-	cmd.Stdin = &t.reader
-	err = cmd.Start()
-	if err != nil {
+	if err := cmd.Start(); err != nil {
 		return err
 	}
-
-	err = cmd.Wait()
-	if err != nil {
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
 		return err
+	case <-prompt:
+		t.Logger.SetStatus(task_logger.TaskWaitingConfirmation)
 	}
 
-	return nil
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case err := <-done:
+			return err
+		case <-ticker.C:
+			status := t.getStatus()
+			if status == task_logger.TaskStoppingStatus || status.IsFinished() {
+				_ = stdin.Close()
+				return <-done
+			}
+			if status != task_logger.TaskConfirmed && status != task_logger.TaskRejected {
+				continue
+			}
+			answer := "no\n"
+			if status == task_logger.TaskConfirmed {
+				answer = "yes\n"
+			}
+			_, writeErr := io.WriteString(stdin, answer)
+			_ = stdin.Close()
+			t.Logger.SetStatus(task_logger.TaskRunningStatus)
+			return errors.Join(<-done, writeErr)
+		}
+	}
 }
 
 func (t *TerraformApp) isWorkspacesSupported(environmentVars []string) bool {
@@ -218,26 +218,6 @@ func (t *TerraformApp) isWorkspacesSupported(environmentVars []string) bool {
 
 func (t *TerraformApp) selectWorkspace(workspace string, environmentVars []string) error {
 	args := []string{"workspace", "select", "-or-create=true", workspace}
-	if t.Name == string(db.AppTerragrunt) {
-
-		tgArgs := []string{"run"}
-
-		hasTfPath := false
-		for i := 0; i < len(tgArgs); i++ {
-			a := tgArgs[i]
-			if a == "--tf-path" || strings.HasPrefix(a, "--tf-path=") {
-				hasTfPath = true
-				break
-			}
-		}
-		if !hasTfPath {
-			tgArgs = append(tgArgs, "--tf-path=terraform")
-		}
-
-		tgArgs = append(tgArgs, "--")
-
-		args = append(tgArgs, args...)
-	}
 	cmd := t.makeCmd(t.Name, args, environmentVars)
 	finishLog := t.Logger.LogCmd(cmd)
 	defer finishLog()
@@ -260,7 +240,9 @@ func (t *TerraformApp) Clear() {
 		return
 	}
 
-	err := os.Remove(path.Join(t.GetFullPath(), t.backendFilename))
+	filename := t.backendFilename
+	t.backendFilename = ""
+	err := os.Remove(path.Join(t.GetFullPath(), filename))
 	if os.IsNotExist(err) {
 		err = nil
 	}
@@ -299,11 +281,25 @@ func (t *TerraformApp) InstallRequirementsWithInitArgs(args LocalAppInstallingAr
 		if info, statErr := os.Lstat(backendFile); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
 			return errors.New("backend file must not be a symbolic link")
 		}
-		err = os.WriteFile(backendFile, []byte("terraform {\n  backend \"http\" {\n  }\n}\n"), 0644)
-		if err != nil {
-			return
+		// Static repositories point at the user's directory, not a disposable checkout.
+		flags := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+		if t.Repository.GetType() == db.RepositoryLocal {
+			flags |= os.O_EXCL
+		}
+		file, openErr := os.OpenFile(backendFile, flags, 0644)
+		if errors.Is(openErr, os.ErrExist) {
+			return errors.New("backend file already exists in local repository, choose an unused filename")
+		}
+		if openErr != nil {
+			return openErr
 		}
 		t.backendFilename = backendFilename
+		_, writeErr := file.WriteString("terraform {\n  backend \"http\" {\n  }\n}\n")
+		err = errors.Join(writeErr, file.Close())
+		if err != nil {
+			t.Clear()
+			return
+		}
 	}
 
 	if err = t.init(args.EnvironmentVars, args.Installer, p, initArgs); err != nil {
@@ -334,15 +330,17 @@ func (t *TerraformApp) Plan(args []string, environmentVars []string, inputs map[
 	finishLog := t.Logger.LogCmd(cmd)
 	defer finishLog()
 
-	t.reader.logger.AddLogListener(func(new time.Time, msg string) {
+	var noChanges atomic.Bool
+	t.Logger.AddLogListener(func(new time.Time, msg string) {
 		if strings.Contains(msg, "No changes.") {
-			t.PlanHasNoChanges = true
+			noChanges.Store(true)
 		}
 	})
 
 	cmd.Stdin = strings.NewReader("")
 	err := runCommand(cmd, stopCh, t.Logger)
 	finishLog()
+	t.PlanHasNoChanges = noChanges.Load()
 	if errors.Is(err, exec.ErrWaitDelay) {
 		t.Logger.Logf("terraform command output draining exceeded %s and was stopped", cmd.WaitDelay)
 		return nil
@@ -368,23 +366,13 @@ func (t *TerraformApp) Apply(args []string, environmentVars []string, inputs map
 }
 
 func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
-	// Determine which args to use for plan and apply stages
-	var planArgs []string
-	var applyArgs []string
-
-	// Use stage-specific args from map, with "default" fallback
-	if pArgs, ok := args.CliArgs["plan"]; ok {
-		planArgs = pArgs
-	} else if aArgs, ok := args.CliArgs["apply"]; ok {
-		applyArgs = aArgs
-	} else if defaultArgs, ok := args.CliArgs["default"]; ok {
-		planArgs = defaultArgs
+	planArgs, ok := args.CliArgs["plan"]
+	if !ok {
+		planArgs = args.CliArgs["default"]
 	}
-
-	if aArgs, ok := args.CliArgs["apply"]; ok {
-		applyArgs = aArgs
-	} else if defaultArgs, ok := args.CliArgs["default"]; ok {
-		applyArgs = defaultArgs
+	applyArgs, ok := args.CliArgs["apply"]
+	if !ok {
+		applyArgs = args.CliArgs["default"]
 	}
 
 	err := t.Plan(planArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
@@ -421,15 +409,15 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 			return nil
 		case <-time.After(100 * time.Millisecond):
 		}
-		if t.reader.getStatus().IsFinished() ||
-			t.reader.getStatus() == task_logger.TaskConfirmed ||
-			t.reader.getStatus() == task_logger.TaskRejected ||
-			t.reader.getStatus() == task_logger.TaskStoppingStatus {
+		if t.getStatus().IsFinished() ||
+			t.getStatus() == task_logger.TaskConfirmed ||
+			t.getStatus() == task_logger.TaskRejected ||
+			t.getStatus() == task_logger.TaskStoppingStatus {
 			break
 		}
 	}
 
-	switch t.reader.getStatus() {
+	switch t.getStatus() {
 	case task_logger.TaskRejected:
 		t.Logger.SetStatus(task_logger.TaskFailStatus)
 	case task_logger.TaskConfirmed:

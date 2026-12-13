@@ -10,6 +10,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestLocalBackendOverridePreservesUserFile(t *testing.T) {
+	dir := t.TempDir()
+	filename := filepath.Join(dir, "backend.tf")
+	require.NoError(t, os.WriteFile(filename, []byte("existing backend"), 0600))
+	app := TerraformApp{Repository: db.Repository{GitURL: dir}}
+	err := app.InstallRequirements(LocalAppInstallingArgs{
+		TplParams: &db.TerraformTemplateParams{OverrideBackend: true},
+		Params:    &db.TerraformTaskParams{},
+	})
+	require.ErrorContains(t, err, "already exists")
+	app.Clear()
+	data, err := os.ReadFile(filename)
+	require.NoError(t, err)
+	require.Equal(t, "existing backend", string(data))
+}
+
 func TestTerraformBackendFilenameCannotEscapeCheckout(t *testing.T) {
 	for _, name := range []string{"../outside.tf", "/tmp/outside.tf", "nested/backend.tf", `..\outside.tf`, "backend.tf.json"} {
 		params := db.TerraformTemplateParams{BackendFilename: name}

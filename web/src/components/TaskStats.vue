@@ -54,6 +54,7 @@ export default {
       }],
       user: null,
       stats: null,
+      statsRequest: 0,
       dateRange: 'last_week',
     };
   },
@@ -80,32 +81,34 @@ export default {
   },
 
   watch: {
-    async startDate() {
-      await this.refreshData();
-    },
-    async user() {
-      await this.refreshData();
+    startDate: 'refreshData',
+    user: 'refreshData',
+    templateId: 'refreshData',
+    projectId() {
+      this.user = null;
+      this.refreshUsers();
+      this.refreshData();
     },
   },
 
-  async created() {
-    await this.refreshData();
-
-    this.users = [{
-      text: this.$t('uiAllUsers'),
-      value: null,
-    }, ...(await axios({
-      method: 'get',
-      url: `/api/project/${this.projectId}/users`,
-      responseType: 'json',
-    })).data.map((x) => ({
-      value: x.id,
-      text: x.name,
-    }))];
+  created() {
+    this.refreshUsers();
+    this.refreshData();
   },
 
   methods: {
+    async refreshUsers() {
+      const { projectId } = this;
+      this.users = [{ text: this.$t('uiAllUsers'), value: null }];
+      const { data } = await axios.get(`/api/project/${projectId}/users`);
+      if (this.projectId === projectId) {
+        this.users.push(...data.map((x) => ({ value: x.id, text: x.name })));
+      }
+    },
     async refreshData() {
+      this.statsRequest += 1;
+      const request = this.statsRequest;
+      this.stats = null;
       let url;
 
       if (this.templateId) {
@@ -123,7 +126,9 @@ export default {
         url,
         responseType: 'json',
       })).data;
-      this.stats = taskStats(rows, this.startDate, new Date().toISOString().slice(0, 10));
+      if (request === this.statsRequest) {
+        this.stats = taskStats(rows, this.startDate, new Date().toISOString().slice(0, 10));
+      }
     },
   },
 };

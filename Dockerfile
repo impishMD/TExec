@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM --platform=$BUILDPLATFORM node:24-alpine3.24 AS frontend
+FROM --platform=$BUILDPLATFORM node:26-alpine3.25 AS frontend
 WORKDIR /src/web
 COPY web/package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
@@ -8,7 +8,7 @@ COPY util/appearance/themes.json /src/util/appearance/themes.json
 COPY api-docs.yml /src/api-docs.yml
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine3.24 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.25 AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -24,34 +24,38 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     -ldflags "-s -w -X github.com/impishMD/TExec/util.Ver=$VERSION -X github.com/impishMD/TExec/util.Commit=$COMMIT -X github.com/impishMD/TExec/util.Date=$BUILD_DATE" \
     -o /out/texec ./cli
 
-FROM --platform=$BUILDPLATFORM alpine:3.24 AS tools
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS tools
 RUN apk add --no-cache curl unzip
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=opentofu/opentofu
-ENV OPENTOFU_VERSION=1.11.0
+ENV OPENTOFU_VERSION=1.13.11
 # renovate: datasource=github-releases depName=hashicorp/terraform
-ENV TERRAFORM_VERSION=1.11.3
+ENV TERRAFORM_VERSION=1.17.3
 # renovate: datasource=github-releases depName=gruntwork-io/terragrunt
-ENV TERRAGRUNT_VERSION=0.78.0
-#ENV PULUMI_VERSION="3.116.1"
-#ENV POWERSHELL_VERSION="3.116.1"
+ENV TERRAGRUNT_VERSION=1.2.4
 
-RUN wget https://github.com/opentofu/opentofu/releases/download/v${OPENTOFU_VERSION}/tofu_${OPENTOFU_VERSION}_linux_${TARGETARCH}.tar.gz && \
-    tar xf tofu_${OPENTOFU_VERSION}_linux_${TARGETARCH}.tar.gz -C /tmp && \
-    rm tofu_${OPENTOFU_VERSION}_linux_${TARGETARCH}.tar.gz
-
-RUN curl -O https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${TARGETARCH}.zip && \
-    unzip terraform_${TERRAFORM_VERSION}_linux_${TARGETARCH}.zip -d /tmp && \
-    rm terraform_${TERRAFORM_VERSION}_linux_${TARGETARCH}.zip
-
-RUN wget -O /tmp/terragrunt https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_${TARGETARCH} && \
+COPY deployment/docker/tool-checksums.txt /checksums
+WORKDIR /downloads
+RUN set -eu; \
+    tofu="tofu_${OPENTOFU_VERSION}_linux_${TARGETARCH}.tar.gz"; \
+    terraform="terraform_${TERRAFORM_VERSION}_linux_${TARGETARCH}.zip"; \
+    terragrunt="terragrunt_linux_${TARGETARCH}"; \
+    curl -fsSL --retry 3 -O "https://github.com/opentofu/opentofu/releases/download/v${OPENTOFU_VERSION}/$tofu"; \
+    curl -fsSL --retry 3 -O "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/$terraform"; \
+    curl -fsSL --retry 3 -O "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/$terragrunt"; \
+    for file in "$tofu" "$terraform" "$terragrunt"; do \
+        grep -F "  $file" /checksums > /tmp/verify && sha256sum -c /tmp/verify || exit 1; \
+    done; \
+    tar -xzf "$tofu" -C /tmp tofu; \
+    unzip "$terraform" terraform -d /tmp; \
+    mv "$terragrunt" /tmp/terragrunt; \
     chmod +x /tmp/terragrunt
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 
 ARG TARGETARCH="amd64"
 # renovate: datasource=pypi depName=ansible
-ARG ANSIBLE_VERSION=13.5.0
+ARG ANSIBLE_VERSION=15.1.0
 ENV ANSIBLE_VERSION=${ANSIBLE_VERSION}
 ARG ANSIBLE_VENV_PATH=/opt/texec/apps/ansible/${ANSIBLE_VERSION}/venv
 
@@ -71,29 +75,24 @@ RUN apk add --no-cache -U \
 
 RUN echo $'Host *\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null' > /etc/ssh/ssh_config.d/texec.conf
 
-COPY --chown=1001:0 ./deployment/docker/server/ansible.cfg /etc/ansible/ansible.cfg
-COPY deployment/docker/server/server-wrapper /usr/local/bin/
-COPY --from=builder /out/texec /usr/local/bin/
-COPY --from=tools /tmp/tofu /usr/local/bin/
-COPY --from=tools /tmp/terraform /usr/local/bin/
-COPY --from=tools /tmp/terragrunt /usr/local/bin/
-
-RUN chown -R texec:0 /usr/local/bin/server-wrapper && \
-    chmod +x /usr/local/bin/server-wrapper && \
-    chown -R texec:0 /usr/local/bin/texec && \
-    chmod +x /usr/local/bin/texec
-
 WORKDIR /home/texec
 
 RUN apk add --no-cache -U python3-dev build-base openssl-dev libffi-dev cargo && \
      mkdir -p ${ANSIBLE_VENV_PATH} && \
      python3 -m venv ${ANSIBLE_VENV_PATH} --system-site-packages && \
      source ${ANSIBLE_VENV_PATH}/bin/activate && \
-     pip3 install --upgrade pip ansible==${ANSIBLE_VERSION} boto3 botocore requests pywinrm passlib paramiko && \
+     pip3 install --no-cache-dir --upgrade pip ansible==${ANSIBLE_VERSION} boto3 botocore requests pywinrm passlib paramiko && \
      apk del python3-dev build-base openssl-dev libffi-dev cargo && \
      rm -rf /var/cache/apk/* && \
      find ${ANSIBLE_VENV_PATH} -iname __pycache__ | xargs rm -rf && \
      chown -R texec:0 /opt/texec
+
+COPY --chown=1001:0 ./deployment/docker/server/ansible.cfg /etc/ansible/ansible.cfg
+COPY --chown=1001:0 --chmod=755 deployment/docker/server/server-wrapper /usr/local/bin/
+COPY --from=builder --chown=1001:0 --chmod=755 /out/texec /usr/local/bin/
+COPY --from=tools /tmp/tofu /usr/local/bin/
+COPY --from=tools /tmp/terraform /usr/local/bin/
+COPY --from=tools /tmp/terragrunt /usr/local/bin/
 
 USER 1001
 EXPOSE 3000
