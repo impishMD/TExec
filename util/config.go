@@ -22,11 +22,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/gorilla/securecookie"
+	"go.yaml.in/yaml/v3"
 	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/mod/semver"
 	"gopkg.in/natefinch/lumberjack.v2"
-	"gopkg.in/yaml.v3"
 )
 
 // Cookie is a runtime generated secure cookie used for authentication
@@ -2024,22 +2025,34 @@ func AnsibleVersion() string {
 	return string(bytes)
 }
 
-// CheckUpdate uses the GitHub client to check for new tags in the texec repo
-func CheckUpdate() (updateAvailable *github.RepositoryRelease, err error) {
-	// fetch releases
-	gh := github.NewClient(nil)
-	releases, _, err := gh.Repositories.ListReleases(context.TODO(), "impishMD", "texec", nil)
+// CheckUpdate ignores chart releases, prereleases and older application tags.
+func CheckUpdate() (*github.RepositoryRelease, error) {
+	gh, err := github.NewClient()
 	if err != nil {
-		return
+		return nil, err
 	}
-
-	updateAvailable = nil
-	if len(releases) > 0 && releases[0].TagName != nil &&
-		strings.TrimPrefix(*releases[0].TagName, "v") != strings.TrimPrefix(Ver, "v") {
-		updateAvailable = releases[0]
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	releases, _, err := gh.Repositories.ListReleases(ctx, "impishMD", "TExec", nil)
+	if err != nil {
+		return nil, err
 	}
+	return newerRelease(Ver, releases), nil
+}
 
-	return
+func newerRelease(current string, releases []*github.RepositoryRelease) *github.RepositoryRelease {
+	best := "v" + strings.TrimPrefix(current, "v")
+	if !semver.IsValid(best) {
+		return nil
+	}
+	var update *github.RepositoryRelease
+	for _, release := range releases {
+		tag := release.GetTagName()
+		if !release.GetDraft() && !release.GetPrerelease() && semver.Prerelease(tag) == "" && semver.Compare(tag, best) > 0 {
+			best, update = tag, release
+		}
+	}
+	return update
 }
 
 func (d *DbConfig) IsPresent() bool {

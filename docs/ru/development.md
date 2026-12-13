@@ -2,7 +2,7 @@
 
 [English](../en/development.md) | **Русский**
 
-Требования: Go из `go.mod`, Node.js 24, npm, Make и Docker для проверки контейнеров.
+Требования: Go из `go.mod`, Node.js 26, npm, Make и Docker для проверки контейнеров.
 
 ## Локальный просмотр
 

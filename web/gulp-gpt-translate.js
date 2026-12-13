@@ -16,23 +16,20 @@ function gptTranslate(options) {
     throw new PluginError(PLUGIN_NAME, 'A target language must be specified.');
   }
 
-  const openai = new OpenAI();
+  const openai = new OpenAI({ apiKey: options.apiKey });
 
   return through.obj((file, enc, cb) => {
-    const self = this;
-
     if (file.isNull()) {
       return cb(null, file); // Pass along if no contents
     }
 
     if (file.isStream()) {
-      self.emit('error', new PluginError(PLUGIN_NAME, 'Streaming not supported.'));
-      return cb();
+      return cb(new PluginError(PLUGIN_NAME, 'Streaming not supported.'));
     }
 
     (async () => {
       try {
-        const content = file.contents.toString(enc);
+        const content = file.contents.toString('utf8');
 
         const response = await openai.chat.completions.create({
           model: options.model || 'gpt-4o-mini',
@@ -48,13 +45,11 @@ function gptTranslate(options) {
         });
 
         // eslint-disable-next-line no-param-reassign
-        file.contents = Buffer.from(`${response.choices[0].message.content}\n`, enc);
+        file.contents = Buffer.from(`${response.choices[0].message.content}\n`, 'utf8');
 
-        self.push(file);
-        cb();
+        cb(null, file);
       } catch (err) {
-        self.emit('error', new PluginError(PLUGIN_NAME, err.message));
-        cb(err);
+        cb(new PluginError(PLUGIN_NAME, err.message));
       }
     })();
 

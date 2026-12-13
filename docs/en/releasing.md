@@ -59,7 +59,7 @@ Use `dev` for day-to-day integration:
    ```
 
 Never move an existing release tag. Local `make release-snapshot` builds without publishing.
-GoReleaser 2.18.2 defines four Linux/macOS archives (amd64/arm64), four Linux DEB/RPM packages,
+GoReleaser 2.20.6 defines four Linux/macOS archives (amd64/arm64), four Linux DEB/RPM packages,
 a source archive and `checksums.txt`. Packages are not GPG signed. Binary archives include
 both documentation languages and license notices.
 
@@ -146,7 +146,7 @@ Published archives are reused on retry so index digests stay consistent. Resume 
 chart publication using **Helm Release → Run workflow**, specifying the existing chart tag;
 never move an existing tag or reuse its version for different chart content.
 
-Local checks (Python requires `PyYAML==6.0.3`):
+Local checks (Python requires `PyYAML==6.0.4`):
 
 ```sh
 make version-check helm-check

@@ -11,6 +11,8 @@ to generate an empty `backend "http"` block in the checkout. The default filenam
 is `backend.tf`; choose a different `.tf` filename when needed. An existing file
 with this name is replaced in the task checkout. Keep only one backend block in
 the resulting configuration. TExec removes the generated file after execution.
+For a local directory, choose an unused filename. TExec stops before initialization
+if that file already exists, so cleanup cannot delete the original.
 
 TExec supplies the backend address and LOCK/UNLOCK addresses through environment
 variables. Each task gets a random temporary endpoint bound to its workspace,

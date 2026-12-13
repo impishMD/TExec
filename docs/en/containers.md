@@ -12,6 +12,16 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 
 This uses `texec:dev`. See [Migration](migration.md) when importing an existing Semaphore UI installation.
 
+### Optional database examples
+
+The examples under `deployment/compose/store` accept overrides for the complete
+database image reference. For a fresh installation with an empty volume, set
+`TEXEC_POSTGRES_IMAGE=postgres:19`, `TEXEC_MYSQL_IMAGE=mysql:9.7` or
+`TEXEC_MARIADB_IMAGE=mariadb:12.3` for the chosen engine. The compatibility
+defaults retain the existing database series. Back up existing data and follow
+the database vendor's upgrade procedure before changing major versions.
+The local example exposes database ports on loopback only.
+
 ## Release image naming
 
 | Role | Version tag | Stable alias | Entry point |

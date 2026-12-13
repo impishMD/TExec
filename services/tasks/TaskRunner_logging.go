@@ -99,7 +99,7 @@ func (t *TaskRunner) SetCommit(hash, message string) {
 }
 
 func (t *TaskRunner) SetStatus(status task_logger.TaskStatus) {
-	if status == t.Task.Status {
+	if status == t.Task.Status || t.Task.Status.IsFinished() {
 		return
 	}
 
@@ -119,10 +119,6 @@ func (t *TaskRunner) SetStatus(status task_logger.TaskStatus) {
 			//panic("stopping TaskRunner cannot be " + status)
 			return
 		}
-	case task_logger.TaskSuccessStatus:
-	case task_logger.TaskFailStatus:
-	case task_logger.TaskStoppedStatus:
-		return
 	}
 
 	t.Task.Status = status
@@ -130,7 +126,7 @@ func (t *TaskRunner) SetStatus(status task_logger.TaskStatus) {
 		t.pool.metrics.RecordTaskStatusChange(oldStatus, status)
 	}
 
-	if status == task_logger.TaskRunningStatus {
+	if status == task_logger.TaskRunningStatus && t.Task.Start == nil {
 		now := tz.Now()
 		t.Task.Start = &now
 	}

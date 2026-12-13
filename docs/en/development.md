@@ -26,7 +26,7 @@ Open <http://localhost:8080>.
 
 ## Build and checks
 
-Requirements: Go from `go.mod`, Node.js 24, npm, Make; Docker for container checks.
+Requirements: Go from `go.mod`, Node.js 26, npm, Make; Docker for container checks.
 
 ```sh
 make deps

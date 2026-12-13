@@ -7,6 +7,10 @@ web/public/css/*.*
 web/public/html/**/*.*
 web/public/fonts/*.*
 web/public/swagger/api-docs.yml
+web/public/swagger/swagger-ui*
+web/public/swagger/oauth2-redirect.*
+web/public/swagger/LICENSE
+web/public/swagger/NOTICE
 web/.nyc_output
 api/public/**/*
 !api/public/.gitkeep

@@ -23,6 +23,28 @@ import (
 type KeyInstallerMock struct {
 }
 
+func TestTaskTerminalStatusCannotBeOverwritten(t *testing.T) {
+	for _, status := range []task_logger.TaskStatus{
+		task_logger.TaskSuccessStatus, task_logger.TaskFailStatus, task_logger.TaskStoppedStatus,
+	} {
+		runner := TaskRunner{Task: db.Task{Status: status}}
+		runner.SetStatus(task_logger.TaskRunningStatus)
+		require.Equal(t, status, runner.Task.Status)
+	}
+}
+
+func TestConfirmationPreservesTaskStart(t *testing.T) {
+	f := newTaskRunnerRunFixture(t)
+	defer f.store.Close()
+	runner := TaskRunner{Task: f.task, pool: &f.pool}
+	start := time.Now().Add(-time.Hour)
+	runner.Task.Start = &start
+	runner.Task.Status = task_logger.TaskConfirmed
+	runner.SetStatus(task_logger.TaskRunningStatus)
+	require.Equal(t, task_logger.TaskRunningStatus, runner.Task.Status)
+	require.Equal(t, start, *runner.Task.Start)
+}
+
 func (s *KeyInstallerMock) Install(key db.AccessKey, usage db.AccessKeyRole, logger task_logger.Logger) (installation ssh.AccessKeyInstallation, err error) {
 	return ssh.AccessKeyInstallation{}, nil
 }

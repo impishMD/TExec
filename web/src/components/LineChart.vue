@@ -1,10 +1,12 @@
 <template>
-  <BarChartGenerator
-    :chart-id="chartId"
-    dataset-id-key="status"
-    :chart-options="chartOptions"
-    :chart-data="chartData"
-  />
+  <div style="position: relative; height: 300px">
+    <BarChart
+      :id="chartId"
+      dataset-id-key="status"
+      :options="chartOptions"
+      :data="chartData"
+    />
+  </div>
 </template>
 
 <script>
@@ -22,6 +24,7 @@ import {
   Tooltip,
 } from 'chart.js';
 
+import { Bar as BarChart } from 'vue-chartjs';
 import './chartjs-adapter-day';
 
 ChartJS.register(
@@ -39,6 +42,7 @@ ChartJS.register(
 export default {
 
   name: 'LineChart',
+  components: { BarChart },
 
   props: {
 
