@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v1.6.0
+
+- Updated Go, Node.js, Alpine, the automation tools, web dependencies, Swagger UI and CI actions. Docker builds verify the Terraform, OpenTofu and Terragrunt downloads for both architectures.
+- Fixed hangs on silent Terraform initialization and lost default plan arguments. Added Terragrunt 1.x forwarding and protected existing local backend files.
+- Preserved final task statuses and original start times across approvals. Discarded stale statistics responses and corrected application update detection.
+- Updated the Helm chart to 1.6.0. Review the toolchain changes before upgrading runners.
+
+[English release notes](release-notes/en/v1.6.0.md) · [Русский](release-notes/ru/v1.6.0.md)
+
 ## v1.5.0
 
 - Added an optional Topic ID to project Telegram settings for task results, workflow notifications and approval alerts.

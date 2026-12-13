@@ -9,9 +9,26 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-github/v93/github"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestNewerRelease(t *testing.T) {
+	releases := []*github.RepositoryRelease{
+		{TagName: "chart-v9.0.0"},
+		{TagName: "v4.0.0-rc.1"},
+		{TagName: "v3.0.0", Draft: true},
+		{TagName: "v2.0.0", Prerelease: true},
+		{TagName: "v1.9.9"},
+		{TagName: "v1.10.0"},
+		{TagName: "v1.9.0"},
+	}
+	require.Equal(t, "v1.10.0", newerRelease("1.9.8", releases).GetTagName())
+	require.Nil(t, newerRelease("v1.10.0", releases))
+	require.Nil(t, newerRelease("v2.0.0", releases))
+	require.Nil(t, newerRelease("dev", releases))
+}
 
 func mockError(msg string) {
 	panic(msg)

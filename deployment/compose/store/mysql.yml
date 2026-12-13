@@ -1,5 +1,3 @@
-version: "3.4"
-
 volumes:
   mysql:
 
@@ -16,7 +14,7 @@ services:
       - db
 
   db:
-    image: mysql:8.0
+    image: ${TEXEC_MYSQL_IMAGE:-mysql:8.0}
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT:-root}

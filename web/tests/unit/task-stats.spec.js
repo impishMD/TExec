@@ -1,5 +1,47 @@
 import { expect } from 'chai';
+import { shallowMount } from '@vue/test-utils';
+import TaskStats from '@/components/TaskStats.vue';
 import taskStats from '@/lib/taskStats';
+import mockAxios from './helpers/axiosMock';
+
+describe('Task statistics requests', () => {
+  it('discards late data after switching projects and refreshes the template', async () => {
+    const http = mockAxios();
+    const today = new Date().toISOString().slice(0, 10);
+    const row = (success) => [{ date: today, count_by_status: { success } }];
+    const flush = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+    let finish;
+    const delayed = new Promise((resolve) => { finish = resolve; });
+    http.respond(({ url }) => {
+      if (url.endsWith('/users')) {
+        return [{ id: 1, name: url }];
+      }
+      if (url.includes('/project/1/')) {
+        return delayed;
+      }
+      return row(url.includes('/templates/3/') ? 3 : 2);
+    });
+    const wrapper = shallowMount(TaskStats, {
+      propsData: { projectId: 1 },
+      mocks: { $t: (key) => key },
+    });
+    try {
+      await flush();
+      await wrapper.setProps({ projectId: 2 });
+      await flush();
+      expect(wrapper.vm.users[1].text).to.equal('/api/project/2/users');
+      expect(wrapper.vm.stats.at(-1).count_by_status.success).to.equal(2);
+      await wrapper.setProps({ templateId: 3 });
+      await flush();
+      finish(row(1));
+      await flush();
+      expect(wrapper.vm.stats.at(-1).count_by_status.success).to.equal(3);
+    } finally {
+      wrapper.destroy();
+      http.restore();
+    }
+  });
+});
 
 describe('Task statistics daily series', () => {
   it('keeps descending API results once per day without erasing today’s counts', () => {

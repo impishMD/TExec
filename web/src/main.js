@@ -1,6 +1,5 @@
 import Vue from 'vue';
 import axios from 'axios';
-import { Line, Bar } from 'vue-chartjs/legacy';
 
 import App from './App.vue';
 import router from './router';
@@ -14,13 +13,6 @@ axios.defaults.baseURL = document.baseURI;
 Vue.config.productionTip = false;
 
 Vue.use(filtersPlugin);
-
-//
-// -------------
-//
-
-Vue.component('LineChartGenerator', Line);
-Vue.component('BarChartGenerator', Bar);
 
 new Vue({
   router,

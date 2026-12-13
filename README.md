@@ -51,7 +51,7 @@ for server and runner settings. To reuse an existing installation, follow
 
 ## Build from source
 
-Use the Go version in `go.mod`, Node.js 24 and npm:
+Use the Go version in `go.mod`, Node.js 26 and npm:
 
 ```sh
 make deps
