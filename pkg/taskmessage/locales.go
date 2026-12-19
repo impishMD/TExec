@@ -41,6 +41,7 @@ func SampleValues(locale, project, author, status string) map[string]string {
 		"project.name": project, "template.name": w.Deployment, "task.id": "42",
 		"task.started_by": author, "task.url": "https://texec.example.com/project/1/templates/1?t=42",
 		"task.message": w.Deployment, "task.version": "1.2.3",
+		"task.debug": "[web-01] " + w.Deployment + " v1.2.3",
 	}
 	if status == "error" {
 		values["task.error"] = "[ERROR]: " + w.Timeout

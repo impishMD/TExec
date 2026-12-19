@@ -40,6 +40,7 @@ func (c *WorkflowController) notificationPreview(w http.ResponseWriter, r *http.
 		"project.name": project.Name, "workflow.name": "Deployment", "run.id": "42",
 		"run.started_by": user.Username, "run.url": "https://texec.example.com/project/1/workflows/1/runs/42",
 		"source.name": "Infrastructure plan", "source.status": "error", "source.error": "[ERROR]: Connection timed out",
+		"source.debug": "[web-01] v1.2.3 → v1.2.4",
 	}
 	if ru {
 		values["workflow.name"], values["source.name"], values["source.status"] = "Развёртывание", "План инфраструктуры", "Ошибка"

@@ -93,7 +93,7 @@ still takes precedence. Workflow node messages and approval requests remain
 independent.
 
 Variables: `project.name`, `template.name`, `task.id`, `task.status`,
-`task.started_by`, `task.url`, `task.message`, `task.version`, `task.error`,
+`task.started_by`, `task.url`, `task.message`, `task.version`, `task.error`, `task.debug`,
 `date`, `time`, `timezone`. Insert them as `{{ task.id }}` or use the selector.
 Messages are plain text: no HTML or executable expressions. Saved text and the language of `task.status` stay unchanged when another user
 views the form in a different interface language. There is no separate message
@@ -115,6 +115,39 @@ all 15 interface languages are supported. The other template remains unchanged.
 projects retain legacy formatting until templates are first saved. Settings are
 included in project backups and applied on the server, including for remote
 runner tasks.
+
+### Tagged Ansible messages
+
+Tag an Ansible `debug` task with `texec_notify` to highlight its rendered message in
+the log. **Messages** next to the run status lists these messages with host names.
+
+```yaml
+- name: Report release
+  ansible.builtin.debug:
+    msg: "Deployed {{ release_version }}"
+  tags: [texec_notify]
+```
+
+In the Telegram success or error template, put `{{ task.debug }}` on its own line
+above `{{ task.url }}`. Existing templates stay unchanged. A missing message removes
+that line when there is other text. A template consisting only of the placeholder
+falls back to `—`. Messages collected before a later failure remain available.
+Use `{{ source.debug }}` in [workflow notifications and approvals](workflows.md).
+
+Only executed, visible `debug.msg` results count. A skipped step, `debug.var` or
+`no_log: true` contributes nothing. Inherited tags also apply. Tag individual steps
+and only print public information. TExec masks recognizable credentials in the
+highlighted copy, but the original Ansible output can still contain secrets.
+Each highlighted record is limited to 2000 characters. Notifications use the first
+20 records per task and at most 1500 characters per debug variable.
+
+Update the executor and job image along with the server. Collection uses the
+standard `linear` and `free` strategy names on Unix with `ansible-config` beside
+`ansible-playbook`. A custom strategy or an explicitly qualified strategy such as
+`ansible.builtin.linear` can bypass collection. Ansible may issue a deprecation
+warning for external strategies. The configured output callback remains unchanged.
+Past runs retain their original logs. For API access, append `?debug=true` to
+the existing task output URL with the same log permissions.
 
 ## Telegram alerts
 

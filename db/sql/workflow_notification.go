@@ -63,7 +63,7 @@ func (d *SqlDb) GetWorkflowTaskOutputTail(p, taskID int) ([]string, error) {
 	var rows []struct {
 		Output string `db:"output"`
 	}
-	_, err := d.selectAll(&rows, "select substr(output,1,4096) as output from task__output where task_id=? order by time desc,id desc limit 100", taskID)
+	_, err := d.selectAll(&rows, "select substr(output,1,4096) as output from task__output where task_id=? and is_debug=false order by time desc,id desc limit 100", taskID)
 	result := make([]string, len(rows))
 	for i, row := range rows {
 		result[len(rows)-1-i] = row.Output

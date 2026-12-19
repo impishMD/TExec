@@ -256,7 +256,7 @@ func serveProjectToken(w http.ResponseWriter, r *http.Request, t db.ProjectToken
 		}
 		helpers.WriteJSON(w, http.StatusOK, result)
 	case db.TokenReadLogs:
-		items, e := store.GetTaskOutputs(projectID, taskID, db.RetrieveQueryParams{})
+		items, e := store.GetTaskOutputs(projectID, taskID, db.RetrieveQueryParams{DebugOnly: r.URL.Query().Get("debug") == "true"})
 		if e != nil {
 			helpers.WriteError(w, e)
 			return

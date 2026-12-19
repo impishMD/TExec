@@ -33,7 +33,7 @@ type ansibleOutput struct {
 }
 
 func (p *ansibleOutput) consume(output db.TaskOutput) error {
-	if p.closed {
+	if p.closed || output.Debug {
 		return nil
 	}
 	var errs []error

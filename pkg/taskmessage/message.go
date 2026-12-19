@@ -12,7 +12,7 @@ import (
 
 var Variables = []string{
 	"project.name", "template.name", "task.id", "task.status", "task.started_by",
-	"task.url", "task.message", "task.version", "task.error", "date", "time", "timezone",
+	"task.url", "task.message", "task.version", "task.error", "task.debug", "date", "time", "timezone",
 }
 
 type Settings struct {

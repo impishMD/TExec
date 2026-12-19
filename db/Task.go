@@ -239,6 +239,7 @@ func (task *TaskWithTpl) Fill(d Store) error {
 // TaskWithTpl is the task data with additional fields
 type TaskWithTpl struct {
 	Task
+	DebugCount       int          `db:"debug_count" json:"debug_count"`
 	TemplatePlaybook string       `db:"tpl_playbook" json:"tpl_playbook"`
 	TemplateAlias    string       `db:"tpl_alias" json:"tpl_alias"`
 	TemplateType     TemplateType `db:"tpl_type" json:"tpl_type,omitempty"`
@@ -258,6 +259,7 @@ type TaskOutput struct {
 	TaskID  int       `db:"task_id" json:"task_id"`
 	Time    time.Time `db:"time" json:"time"`
 	Output  string    `db:"output" json:"output"`
+	Debug   bool      `db:"is_debug" json:"debug,omitempty"`
 	StageID *int      `db:"stage_id" json:"stage_id"`
 }
 

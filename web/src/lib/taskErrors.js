@@ -1,6 +1,7 @@
 // Keep diagnostics as plain text: log contents must never become popup HTML.
 export default function taskErrors(records = []) {
-  const lines = records.flatMap((record) => String(record.output || '')
+  const logs = records.filter((record) => !record.debug);
+  const lines = logs.flatMap((record) => String(record.output || '')
     // eslint-disable-next-line no-control-regex
     .replace(/\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))/g, '')
     .replace(/\r/g, '').split('\n'));

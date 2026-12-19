@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/impishMD/TExec/pkg/tz"
 
 	"github.com/impishMD/TExec/api/sockets"
+	"github.com/impishMD/TExec/db"
 	"github.com/impishMD/TExec/pkg/task_logger"
 	"github.com/impishMD/TExec/services/audit"
 	"github.com/impishMD/TExec/util"
@@ -28,11 +30,16 @@ func (t *TaskRunner) Logf(format string, a ...any) {
 }
 
 func (t *TaskRunner) LogWithTime(now time.Time, msg string) {
-	t.sendToWs(now, msg)
+	debug := t.Template.App == db.AppAnsible && strings.HasPrefix(msg, task_logger.DebugPrefix)
+	if debug {
+		msg = strings.TrimPrefix(msg, task_logger.DebugPrefix)
+	}
+	t.sendToWs(now, msg, debug)
 
 	t.pool.logger <- logRecord{
 		task:   t,
 		output: msg,
+		debug:  debug,
 		time:   now,
 	}
 
@@ -41,11 +48,12 @@ func (t *TaskRunner) LogWithTime(now time.Time, msg string) {
 	}
 }
 
-func (t *TaskRunner) sendToWs(now time.Time, msg string) {
+func (t *TaskRunner) sendToWs(now time.Time, msg string, debug bool) {
 	for _, user := range t.users {
 		b, err := json.Marshal(&map[string]any{
 			"type":       "log",
 			"output":     msg,
+			"debug":      debug,
 			"time":       now,
 			"task_id":    t.Task.ID,
 			"project_id": t.Task.ProjectID,
@@ -207,7 +215,7 @@ func (t *TaskRunner) logPipe(reader io.Reader) {
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		linesCh <- line
+		linesCh <- task_logger.CommandLine(line)
 	}
 
 	close(linesCh)

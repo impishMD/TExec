@@ -14,6 +14,7 @@ const MaxTemplateRunes = 3000
 const MaxMessageRunes = 4000
 
 var placeholder = regexp.MustCompile(`\{\{\s*([a-z_]+(?:\.[a-z_]+)?)\s*\}\}`)
+var debugLine = regexp.MustCompile(`^[ \t]*\{\{[ \t]*((?:task|source)\.debug)[ \t]*\}\}[ \t]*\r?$`)
 
 func Validate(message, timezone string, variables []string) error {
 	if strings.TrimSpace(message) == "" || utf8.RuneCountInString(message) > MaxTemplateRunes {
@@ -53,6 +54,20 @@ func Render(message, timezone string, at time.Time, values map[string]string, va
 	}
 	location, _ := time.LoadLocation(timezone)
 	at = at.In(location)
+	// Omit an optional debug line when the run has no tagged messages.
+	// Keep the normal placeholder fallback for an otherwise empty template.
+	if strings.Contains(message, ".debug") {
+		lines := strings.Split(message, "\n")
+		kept := lines[:0]
+		for _, line := range lines {
+			if match := debugLine.FindStringSubmatch(line); match == nil || values[match[1]] != "" {
+				kept = append(kept, line)
+			}
+		}
+		if text := strings.Join(kept, "\n"); strings.TrimSpace(text) != "" {
+			message = text
+		}
+	}
 	result := placeholder.ReplaceAllStringFunc(message, func(token string) string {
 		name := placeholder.FindStringSubmatch(token)[1]
 		switch name {
@@ -86,6 +101,31 @@ var credential = regexp.MustCompile(`(?i)(["']?(?:[a-z0-9_-]*(?:password|passwd|
 var bearer = regexp.MustCompile(`(?i)\b(Bearer|Basic)\s+[A-Za-z0-9+/=_\.\-]+`)
 var urlCredentials = regexp.MustCompile(`(https?://)[^/\s:@]+:[^/\s@]+@`)
 
+func redact(line string) string {
+	line = bearer.ReplaceAllString(line, "${1} [redacted]")
+	line = credential.ReplaceAllString(line, "${1}[redacted]")
+	return urlCredentials.ReplaceAllString(line, "${1}[redacted]@")
+}
+
+// DebugText produces the plain-text record shared by the UI and alerts.
+func DebugText(host, msg string) string {
+	clean := func(value string) string {
+		value = ansi.ReplaceAllString(value, "")
+		value = strings.Map(func(r rune) rune {
+			if r < 32 && r != '\n' && r != '\t' {
+				return -1
+			}
+			return r
+		}, value)
+		return strings.TrimSpace(redact(value))
+	}
+	text := clean(msg)
+	if text == "" {
+		return ""
+	}
+	return Truncate("["+strings.ReplaceAll(clean(host), "\n", " ")+"] "+text, 2000)
+}
+
 // ErrorSummary includes marked error lines only, not an arbitrary log tail.
 // Credential-pattern filtering is best effort; unknown secrets cannot be inferred.
 func ErrorSummary(outputs []string) string {
@@ -95,10 +135,7 @@ func ErrorSummary(outputs []string) string {
 		if !errorMarker.MatchString(line) {
 			continue
 		}
-		line = bearer.ReplaceAllString(line, "${1} [redacted]")
-		line = credential.ReplaceAllString(line, "${1}[redacted]")
-		line = urlCredentials.ReplaceAllString(line, "${1}[redacted]@")
-		errors = append(errors, Truncate(strings.TrimSpace(line), 500))
+		errors = append(errors, Truncate(strings.TrimSpace(redact(line)), 500))
 		if len(errors) == 3 {
 			break
 		}

@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Telegram設定を読み込めません。フォームを再読み込みしてください。',
   alertsDecryptFailed: '保存されたTelegramトークンを復号できません。再入力してください。',
   alertsChatTooLong: 'TelegramチャットIDが長すぎます',
+  taskMessages: 'メッセージ',
   taskErrorDetails: 'タスクのエラー',
   taskErrorLoading: 'エラーの詳細を読み込み中…',
   taskErrorMissing: 'ERROR行が見つかりません。最新のログ：',

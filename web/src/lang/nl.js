@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Telegram-instellingen konden niet worden gelezen. Laad het formulier opnieuw.',
   alertsDecryptFailed: 'Opgeslagen Telegram-token kon niet worden ontsleuteld. Voer het opnieuw in.',
   alertsChatTooLong: 'Telegram-chat-ID is te lang',
+  taskMessages: 'Berichten',
   taskErrorDetails: 'Taakfout',
   taskErrorLoading: 'Foutdetails laden…',
   taskErrorMissing: 'Geen ERROR-regels gevonden. Laatste logregels:',

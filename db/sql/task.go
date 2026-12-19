@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/Masterminds/squirrel"
 	"github.com/impishMD/TExec/db"
+	"github.com/impishMD/TExec/pkg/notificationmessage"
 	"github.com/impishMD/TExec/pkg/task_logger"
 )
 
@@ -245,10 +247,10 @@ func (d *SqlDb) SetWaitingTasksToStopped(projectID int, templateID int) error {
 func (d *SqlDb) CreateTaskOutput(output db.TaskOutput) (db.TaskOutput, error) {
 	insertID, err := d.insert(
 		"id",
-		"insert into task__output (task_id, output, time) VALUES (?, ?, ?)",
+		"insert into task__output (task_id, output, time, is_debug) VALUES (?, ?, ?, ?)",
 		output.TaskID,
 		output.Output,
-		output.Time.UTC())
+		output.Time.UTC(), output.Debug)
 
 	output.ID = insertID
 	return output, err
@@ -261,10 +263,10 @@ func (d *SqlDb) InsertTaskOutputBatch(output []db.TaskOutput) error {
 	}
 
 	q := squirrel.Insert("task__output").
-		Columns("task_id", "output", "time", "stage_id")
+		Columns("task_id", "output", "time", "stage_id", "is_debug")
 
 	for _, item := range output {
-		q = q.Values(item.TaskID, item.Output, item.Time.UTC(), item.StageID)
+		q = q.Values(item.TaskID, item.Output, item.Time.UTC(), item.StageID, item.Debug)
 	}
 
 	query, args, err := q.ToSql()
@@ -287,6 +289,7 @@ func (d *SqlDb) getTasks(projectID int, templateID *int, workflowRunID *int, tas
 	}
 
 	fields := "task.*"
+	fields += ", (select count(*) from task__output o where o.task_id=task.id and o.is_debug=true) as debug_count"
 	fields += ", tpl.playbook as tpl_playbook" +
 		", case when task.project_token_id is not null then task.project_token_name else `user`.name end as user_name" +
 		", task.runner_id as used_runner_id" +
@@ -419,10 +422,13 @@ func (d *SqlDb) GetTaskOutputs(projectID int, taskID int, params db.RetrieveQuer
 		return
 	}
 
-	q := squirrel.Select("task_id", "time", "output").
+	q := squirrel.Select("task_id", "time", "output", "is_debug").
 		From("task__output").
 		Where("task_id=?", taskID).
 		OrderBy("time, id")
+	if params.DebugOnly {
+		q = q.Where("is_debug=true")
+	}
 
 	if params.Count > 0 {
 		q = q.Limit(uint64(params.Count)).Offset(uint64(params.Offset))
@@ -437,13 +443,37 @@ func (d *SqlDb) GetTaskOutputs(projectID int, taskID int, params db.RetrieveQuer
 	return
 }
 
+func (d *SqlDb) GetTaskDebugCount(projectID, taskID int) (int, error) {
+	var count int
+	err := d.selectOne(&count, "select count(*) from task__output o join task t on t.id=o.task_id where t.project_id=? and o.task_id=? and o.is_debug=true", projectID, taskID)
+	return count, err
+}
+
+// Read tagged records independently of the tail used for error summaries.
+func (d *SqlDb) GetTaskDebugSummary(projectID, taskID int) (string, error) {
+	const limit = 20
+	rows, err := d.GetTaskOutputs(projectID, taskID, db.RetrieveQueryParams{DebugOnly: true, Count: limit + 1})
+	if err != nil {
+		return "", err
+	}
+	var messages []string
+	for i, row := range rows {
+		if i == limit {
+			messages = append(messages, "…")
+			break
+		}
+		messages = append(messages, row.Output)
+	}
+	return notificationmessage.Truncate(strings.Join(messages, "\n"), 1500), nil
+}
+
 func (d *SqlDb) GetTaskStageOutputs(projectID int, taskID int, stageID int) (output []db.TaskOutput, err error) {
 
 	if err = d.validateTask(projectID, taskID); err != nil {
 		return
 	}
 
-	q := squirrel.Select("id", "task_id", "time", "output").
+	q := squirrel.Select("id", "task_id", "time", "output", "is_debug").
 		From("task__output").
 		Where("task_id=?", taskID).
 		Where("stage_id=?", stageID)

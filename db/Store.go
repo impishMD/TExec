@@ -56,6 +56,7 @@ type RetrieveQueryParams struct {
 	Filter       string
 	Ownership    OwnershipFilter
 	TaskFilter   *TaskFilter
+	DebugOnly    bool
 
 	// BeforeID enables keyset (cursor) pagination for id-ordered lists.
 	// When greater than zero, only rows with primary key id strictly less
@@ -475,6 +476,8 @@ type TaskManager interface {
 	GetTaskByID(taskID int) (Task, error)
 	DeleteTaskWithOutputs(projectID int, taskID int) error
 	GetTaskOutputs(projectID int, taskID int, params RetrieveQueryParams) ([]TaskOutput, error)
+	GetTaskDebugSummary(projectID, taskID int) (string, error)
+	GetTaskDebugCount(projectID, taskID int) (int, error)
 	CreateTaskOutput(output TaskOutput) (TaskOutput, error)
 	InsertTaskOutputBatch(output []TaskOutput) error
 	CreateTaskStage(stage TaskStage) (TaskStage, error)

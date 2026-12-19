@@ -1,6 +1,7 @@
 export const notificationVariables = [
   'project.name', 'workflow.name', 'run.id', 'run.started_by', 'run.url',
-  'date', 'time', 'timezone', 'source.name', 'source.status', 'source.error', 'approval.deadline',
+  'date', 'time', 'timezone', 'source.name', 'source.status', 'source.error', 'source.debug',
+  'approval.deadline',
 ];
 
 export function defaultNotification(locale = 'en', approval = false) {

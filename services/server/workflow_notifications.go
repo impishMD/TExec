@@ -89,7 +89,7 @@ func (s *workflowService) queueNotification(graph db.WorkflowTemplate, run db.Wo
 			}
 		}
 	}
-	var names, statuses, diagnostics []string
+	var names, statuses, diagnostics, messages []string
 	for _, source := range graph.Nodes {
 		if !selected[source.ID] {
 			continue
@@ -101,6 +101,18 @@ func (s *workflowService) queueNotification(graph db.WorkflowTemplate, run db.Wo
 				return e
 			}
 			name, status = template.Name, string(task.Status)
+			if strings.Contains(config.Message, "source.debug") {
+				text, e := s.store.GetTaskDebugSummary(run.ProjectID, task.ID)
+				if e != nil {
+					return e
+				}
+				if text != "" {
+					if len(selected) > 1 {
+						text = name + ":\n" + text
+					}
+					messages = append(messages, text)
+				}
+			}
 			if task.Status != task_logger.TaskSuccessStatus && strings.Contains(config.Message, "source.error") {
 				outputs, e := s.repo.GetWorkflowTaskOutputTail(run.ProjectID, task.ID)
 				if e != nil {
@@ -127,6 +139,7 @@ func (s *workflowService) queueNotification(graph db.WorkflowTemplate, run db.Wo
 		}
 	}
 	values["source.name"], values["source.status"], values["source.error"] = strings.Join(names, ", "), strings.Join(statuses, ", "), workflowmessage.Truncate(strings.Join(diagnostics, "\n"), 1500)
+	values["source.debug"] = workflowmessage.Truncate(strings.Join(messages, "\n"), 1500)
 	message, err := workflowmessage.Render(config.Message, config.Timezone, at, values)
 	if err != nil {
 		return err

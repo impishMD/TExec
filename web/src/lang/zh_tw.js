@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: '無法讀取 Telegram 設定。請重新載入表單。',
   alertsDecryptFailed: '無法解密已儲存的 Telegram 權杖。請重新輸入。',
   alertsChatTooLong: 'Telegram 聊天 ID 過長',
+  taskMessages: '訊息',
   taskErrorDetails: '任務錯誤',
   taskErrorLoading: '正在載入錯誤詳細資訊…',
   taskErrorMissing: '找不到 ERROR 行。最近的日誌：',

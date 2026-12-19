@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Telegram-Einstellungen konnten nicht geladen werden. Formular neu laden.',
   alertsDecryptFailed: 'Gespeicherter Telegram-Token konnte nicht entschlüsselt werden. Token erneut eingeben.',
   alertsChatTooLong: 'Telegram-Chat-ID ist zu lang',
+  taskMessages: 'Nachrichten',
   taskErrorDetails: 'Aufgabenfehler',
   taskErrorLoading: 'Fehlerdetails werden geladen…',
   taskErrorMissing: 'Keine ERROR-Zeilen gefunden. Letzte Protokolleinträge:',
