@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v1.8.0
+
+- Mark Ansible debug messages with `texec_notify` to highlight them in the task log and open the Messages list from a run or its status.
+- Insert `{{ task.debug }}` into Telegram result templates and `{{ source.debug }}` into workflow notifications and approval requests. Existing templates stay unchanged.
+- Query tagged output with `?debug=true` using the existing task log permissions. The database migration adds a flag and an index to task output.
+- Helm chart 1.8.0 deploys TExec v1.8.0. Update remote runners and job images as well.
+
+[English release notes](release-notes/en/v1.8.0.md) · [Русский](release-notes/ru/v1.8.0.md)
+
 ## v1.7.0
 
 - Added a multiline description field to task template forms. Hover over a template name, run number or workflow task to read the description.
