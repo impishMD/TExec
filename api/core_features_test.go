@@ -164,6 +164,66 @@ func TestCoreRoles_ScopesValidationAndPermissions(t *testing.T) {
 	f.request(t, "admin", "DELETE", "/roles/global-ops", "", 204)
 }
 
+func TestCoreTemplateDescription(t *testing.T) {
+	f := newCoreFixture(t)
+	key, err := f.store.CreateAccessKey(db.AccessKey{ProjectID: &f.project.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := f.store.CreateRepository(db.Repository{ProjectID: f.project.ID, Name: "repo", GitURL: "https://example.com/repo.git", GitBranch: "main", SSHKeyID: key.ID})
+	require.NoError(t, err)
+	base := fmt.Sprintf("/project/%d/templates", f.project.ID)
+	body := fmt.Sprintf(`{"name":"deploy","repository_id":%d,"app":"bash","playbook":"run.sh","description":"Деплой\nТолько для теста"}`, repo.ID)
+	w := f.request(t, "manager", "POST", base, body, 201)
+	var created db.Template
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &created))
+	require.NotNil(t, created.Description)
+	require.Equal(t, "Деплой\nТолько для теста", *created.Description)
+	path := fmt.Sprintf("%s/%d", base, created.ID)
+	read := func() db.Template {
+		var tpl db.Template
+		w := f.request(t, "guest", "GET", path, "", 200)
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &tpl))
+		return tpl
+	}
+
+	var list []db.Template
+	w = f.request(t, "guest", "GET", base, "", 200)
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &list))
+	require.Len(t, list, 1)
+	require.Equal(t, created.Description, list[0].Description)
+
+	update := `{"description":"Changed"}`
+	f.request(t, "guest", "PUT", path+"/description", update, 403)
+	issueProjectToken(t, f, `{"name":"ci","scopes":["templates:read"],"all_templates":true}`)
+	f.request(t, "ci", "PUT", path+"/description", update, 403)
+	f.request(t, "admin", "PUT", fmt.Sprintf("/project/%d/templates/%d/description", f.other.ID, created.ID), update, 404)
+	for _, invalid := range []string{`{}`, `{"description":42}`} {
+		f.request(t, "manager", "PUT", path+"/description", invalid, 400)
+	}
+	require.Equal(t, created.Description, read().Description)
+	f.request(t, "manager", "PUT", path+"/description", update, 204)
+	got := read()
+	require.NotNil(t, got.Description)
+	require.Equal(t, "Changed", *got.Description)
+	require.Equal(t, created.Playbook, got.Playbook)
+
+	changed := got.Description
+	got.Description = nil // omitted by omitempty
+	got.Name = "renamed"
+	payload, err := json.Marshal(got)
+	require.NoError(t, err)
+	f.request(t, "manager", "PUT", path, string(payload), 204)
+	require.Equal(t, changed, read().Description)
+	for _, clear := range []string{`{"description":""}`, `{"description":null}`} {
+		got.Description = created.Description
+		payload, err = json.Marshal(got)
+		require.NoError(t, err)
+		f.request(t, "manager", "PUT", path, string(payload), 204)
+		require.Equal(t, created.Description, read().Description)
+		f.request(t, "manager", "PUT", path+"/description", clear, 204)
+		require.Empty(t, read().Description)
+	}
+}
+
 func TestCoreTemplatePermissions_RequireUserManagement(t *testing.T) {
 	f := newCoreFixture(t)
 	key, err := f.store.CreateAccessKey(db.AccessKey{ProjectID: &f.project.ID, Type: db.AccessKeyNone})

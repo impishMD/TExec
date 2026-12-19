@@ -11,27 +11,23 @@
 
     <span v-if="disabled">{{ label }}</span>
 
-    <v-tooltip
-        v-else
-        right
-        max-width="350"
-        transition="fade-transition"
-        :disabled="!tooltip"
+    <a
+      v-else
+      role="button"
+      tabindex="0"
+      :aria-label="[label, description, tooltip].filter(Boolean).join(', ')"
+      :class="{ 'task-link-with-tooltip': tooltip || description }"
+      @click="showTaskLog()"
+      @keydown.enter.prevent="showTaskLog()"
+      @keydown.space.prevent="showTaskLog()"
     >
-      <template v-slot:activator="{ on, attrs }">
-        <a
-            v-bind="attrs"
-            v-on="on"
-            @click="showTaskLog()"
-            :class="{'task-link-with-tooltip': tooltip}"
-        >
-          {{ label }}
-        </a>
-      </template>
-
-      <span>{{ tooltip }}</span>
-
-    </v-tooltip>
+      {{ label }}
+      <TaskDescriptionTooltip
+        v-if="description || tooltip"
+        :description="description"
+        :message="tooltip"
+      />
+    </a>
   </span>
 </template>
 <style lang="scss">
@@ -54,10 +50,13 @@ a.task-link-with-tooltip {
 </style>
 <script>
 import EventBus from '@/event-bus';
+import TaskDescriptionTooltip from '@/components/TaskDescriptionTooltip.vue';
 
 export default {
+  components: { TaskDescriptionTooltip },
   props: {
     label: String,
+    description: String,
     tooltip: String,
     taskId: Number,
     disabled: Boolean,

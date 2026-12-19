@@ -29,6 +29,7 @@
     @keydown.enter.prevent="activate"
     @keydown.space.prevent="activate"
   >
+    <TaskDescriptionTooltip v-if="description" :description="description" :title="title" />
     <div class="WorkflowNodeCard__tile" :class="`WorkflowNodeCard__tile--${kind}`">
       <v-icon :color="tileColor">{{ icon }}</v-icon>
     </div>
@@ -37,9 +38,11 @@
       <div
         class="WorkflowNodeCard__title"
         :class="{ 'WorkflowNodeCard__title--placeholder': titleIsPlaceholder }"
-        :title="title"
+        :title="description ? null : title"
       >{{ title }}</div>
-      <div class="WorkflowNodeCard__sub" :title="subtitle">{{ subtitle }}</div>
+      <div class="WorkflowNodeCard__sub" :title="description ? null : subtitle">
+        {{ subtitle }}
+      </div>
       <div
         v-if="run && run.delivery" class="WorkflowNodeCard__sub"
         :title="deliveryError"
@@ -103,6 +106,7 @@
 
 <script>
 import DisplayLabelsMixin from '@/components/DisplayLabelsMixin';
+import TaskDescriptionTooltip from '@/components/TaskDescriptionTooltip.vue';
 import { getErrorMessage } from '@/lib/error';
 import { APP_ICONS, APP_SHORT_TITLE } from '@/lib/constants';
 import { formatDurationLong, statusKind } from '@/lib/workflowGraph';
@@ -112,6 +116,7 @@ const TAP_THRESHOLD_PX = 4;
 // Rendered inside a Drawflow node. All data comes through the graph's
 // reactive `store` so the card repaints in place when statuses change.
 export default {
+  components: { TaskDescriptionTooltip },
   mixins: [DisplayLabelsMixin],
   props: {
     store: { type: Object, required: true },
@@ -144,6 +149,9 @@ export default {
     template() {
       if (!this.node.template_id) return null;
       return (this.store.templates || []).find((t) => t.id === this.node.template_id) || null;
+    },
+    description() {
+      return this.kind === 'task' ? this.template?.description?.trim() : '';
     },
     run() {
       return (this.store.runs || {})[this.nodeId] || null;
@@ -210,7 +218,7 @@ export default {
       if (this.isNote) {
         return `${this.$t('workflowNodeKindNote')}: ${this.node.note || this.$t('workflowNotePlaceholder')}`;
       }
-      const parts = [this.title, this.subtitle].filter(Boolean);
+      const parts = [this.title, this.subtitle, this.description].filter(Boolean);
       if (this.problem) parts.push(this.problem);
       return parts.join(', ');
     },

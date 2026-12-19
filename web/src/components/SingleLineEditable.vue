@@ -87,7 +87,7 @@ export default {
   },
   watch: {
     value(newVal) {
-      if (this.$refs.editableDiv.innerText !== newVal) {
+      if (this.$refs.editableDiv && this.$refs.editableDiv.innerText !== newVal) {
         this.$refs.editableDiv.innerText = newVal || '';
       }
     },

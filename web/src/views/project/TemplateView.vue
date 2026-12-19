@@ -190,6 +190,11 @@
 .TemplateView__description {
   font-size: 14px;
   margin-bottom: 12px;
+
+  .SingleLineEditable__content, .SingleLineEditable__editable {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 
 @media #{map-get($display-breakpoints, 'md-and-up')} {

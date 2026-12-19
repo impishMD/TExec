@@ -58,7 +58,12 @@
           hide-details="auto"
           class="mb-5"
           @change="emitChange"
-        />
+        >
+          <template v-slot:item="{ item }">
+            <v-list-item-title>{{ item.name }}</v-list-item-title>
+            <TaskDescriptionTooltip v-if="item.description" :description="item.description" />
+          </template>
+        </v-autocomplete>
 
         <v-card
           v-if="kind === 'task' && template"
@@ -168,6 +173,7 @@
 
 <script>
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
+import TaskDescriptionTooltip from '@/components/TaskDescriptionTooltip.vue';
 import WorkflowNotificationForm from '@/components/workflow/WorkflowNotificationForm.vue';
 import { defaultNotification } from '@/lib/workflowNotifications';
 import { APP_ICONS } from '@/lib/constants';
@@ -176,7 +182,7 @@ import { APP_ICONS } from '@/lib/constants';
 // node; the fields edit it in place and every change emits `input` so the
 // canvas can repaint the card.
 export default {
-  components: { TaskParamsForm, WorkflowNotificationForm },
+  components: { TaskDescriptionTooltip, TaskParamsForm, WorkflowNotificationForm },
 
   props: {
     value: { type: Object, required: true },
