@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Impossible de lire les paramètres Telegram. Rechargez le formulaire.',
   alertsDecryptFailed: 'Impossible de déchiffrer le jeton Telegram enregistré. Saisissez-le à nouveau.',
   alertsChatTooLong: 'ID du chat Telegram trop long',
+  taskMessages: 'Messages',
   taskErrorDetails: 'Erreur de la tâche',
   taskErrorLoading: 'Chargement des détails de l’erreur…',
   taskErrorMissing: 'Aucune ligne ERROR trouvée. Dernières entrées du journal :',

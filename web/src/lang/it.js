@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Impossibile leggere le impostazioni Telegram. Ricarica il modulo.',
   alertsDecryptFailed: 'Impossibile decifrare il token Telegram salvato. Inseriscilo di nuovo.',
   alertsChatTooLong: 'ID chat Telegram troppo lungo',
+  taskMessages: 'Messaggi',
   taskErrorDetails: 'Errore dell’attività',
   taskErrorLoading: 'Caricamento dei dettagli dell’errore…',
   taskErrorMissing: 'Nessuna riga ERROR trovata. Ultime voci del registro:',

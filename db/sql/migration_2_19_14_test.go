@@ -71,11 +71,8 @@ func TestMigration_2_19_14_DataSurvivesRebuild(t *testing.T) {
 	task.ID, err = store.insert("id", "insert into task (template_id, project_id, status, playbook, user_id, created, environment) values (?, ?, ?, ?, ?, ?, '')", task.TemplateID, task.ProjectID, task.Status, task.Playbook, task.UserID, task.Created)
 	require.NoError(t, err)
 
-	_, err = store.CreateTaskOutput(db.TaskOutput{
-		TaskID: task.ID,
-		Time:   now,
-		Output: "ok",
-	})
+	// Seed the historical schema, before tagged output was introduced.
+	_, err = store.exec("insert into task__output (task_id, time, output) values (?, ?, 'ok')", task.ID, now)
 	require.NoError(t, err)
 
 	// Apply the remaining migrations (2.19.14 rebuilds session and task).
@@ -99,7 +96,9 @@ func TestMigration_2_19_14_DataSurvivesRebuild(t *testing.T) {
 
 	outputs, err := store.GetTaskOutputs(projectID, task.ID, db.RetrieveQueryParams{})
 	require.NoError(t, err)
-	assert.Len(t, outputs, 1)
+	require.Len(t, outputs, 1)
+	assert.Equal(t, "ok", outputs[0].Output)
+	assert.False(t, outputs[0].Debug)
 
 	// And the rebuilt FKs are in effect: a bare user delete cascades the
 	// session and nulls task.user_id.

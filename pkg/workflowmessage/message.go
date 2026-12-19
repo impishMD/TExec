@@ -11,7 +11,7 @@ const MaxMessageRunes = notificationmessage.MaxMessageRunes
 var Variables = []string{
 	"project.name", "workflow.name", "run.id", "run.started_by", "run.url",
 	"date", "time", "timezone", "source.name", "source.status", "source.error",
-	"approval.deadline",
+	"source.debug", "approval.deadline",
 }
 
 func Validate(message, timezone string) error {

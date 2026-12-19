@@ -1284,6 +1284,10 @@ definitions:
   Task:
     type: object
     properties:
+      debug_count:
+        type: integer
+        readOnly: true
+        description: Number of tagged Ansible messages in task lists.
       id:
         type: integer
         example: 23
@@ -1370,6 +1374,9 @@ definitions:
   TaskOutput:
     type: object
     properties:
+      debug:
+        type: boolean
+        description: True for an Ansible debug message tagged texec_notify. Omitted otherwise.
       task_id:
         type: integer
         example: 23
@@ -4621,6 +4628,11 @@ paths:
       tags:
         - task
       summary: Get task output
+      parameters:
+        - in: query
+          name: debug
+          type: boolean
+          description: Return only messages tagged texec_notify.
       description: Project tokens require the separate tasks:logs permission and an allowed template.
       responses:
         200:

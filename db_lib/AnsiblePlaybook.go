@@ -85,7 +85,18 @@ func (p AnsiblePlaybook) RunPlaybook(args []string, environmentVars []string, in
 		return err
 	}
 
+	select {
+	case <-stopCh:
+		return nil
+	default:
+	}
 	cmd.WaitDelay = 250 * time.Millisecond
+	finishMessages, err := collectAnsibleMessages(cmd, p.Logger)
+	if err != nil {
+		p.Logger.Log("TExec could not initialize tagged debug messages")
+	} else {
+		defer finishMessages()
+	}
 	finishLog := p.Logger.LogCmd(cmd)
 	defer finishLog()
 

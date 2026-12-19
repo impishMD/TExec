@@ -313,7 +313,7 @@ func (c *TaskController) GetTaskOutput(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
 	var output []db.TaskOutput
-	output, err := c.store.GetTaskOutputs(project.ID, task.ID, db.RetrieveQueryParams{})
+	output, err := c.store.GetTaskOutputs(project.ID, task.ID, db.RetrieveQueryParams{DebugOnly: r.URL.Query().Get("debug") == "true"})
 
 	if err != nil {
 		util.LogErrorF(err, log.Fields{"error": "Bad request. Cannot get task output from database"})

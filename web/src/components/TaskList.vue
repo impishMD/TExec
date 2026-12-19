@@ -46,7 +46,8 @@
       </template>
 
       <template v-slot:item.status="{ item }">
-        <TaskStatus :status="item.status" :project-id="template.project_id" :task-id="item.id" />
+        <TaskStatus :status="item.status" :project-id="template.project_id"
+          :task-id="item.id" :debug-count="item.debug_count" />
       </template>
 
       <template v-slot:item.start="{ item }">

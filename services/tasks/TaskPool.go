@@ -27,6 +27,7 @@ import (
 type logRecord struct {
 	task     *TaskRunner
 	output   string
+	debug    bool
 	time     time.Time
 	finished chan struct{}
 }
@@ -480,6 +481,7 @@ func (p *TaskPool) writeLogs(logs []logRecord) {
 		newOutput := db.TaskOutput{
 			TaskID: record.task.Task.ID,
 			Output: record.output,
+			Debug:  record.debug,
 			Time:   record.time,
 		}
 
@@ -502,7 +504,7 @@ func (p *TaskPool) writeLogs(logs []logRecord) {
 			}
 		}
 
-		if record.task.Task.WorkflowRunID != nil && record.task.Template.App == db.AppAnsible {
+		if !record.debug && record.task.Task.WorkflowRunID != nil && record.task.Template.App == db.AppAnsible {
 			for _, line := range strings.Split(record.output, "\n") {
 				if payload, ok := strings.CutPrefix(line, db.WorkflowArtifactsMarker); ok {
 					var values map[string]any

@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Nie można odczytać ustawień Telegram. Odśwież formularz.',
   alertsDecryptFailed: 'Nie można odszyfrować zapisanego tokenu Telegram. Wprowadź go ponownie.',
   alertsChatTooLong: 'ID czatu Telegram jest zbyt długie',
+  taskMessages: 'Wiadomości',
   taskErrorDetails: 'Błąd zadania',
   taskErrorLoading: 'Ładowanie szczegółów błędu…',
   taskErrorMissing: 'Nie znaleziono wierszy ERROR. Ostatnie wpisy dziennika:',

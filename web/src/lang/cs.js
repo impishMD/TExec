@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Nastavení Telegram nelze načíst. Načtěte formulář znovu.',
   alertsDecryptFailed: 'Uložený token Telegram nelze dešifrovat. Zadejte jej znovu.',
   alertsChatTooLong: 'ID chatu Telegram je příliš dlouhé',
+  taskMessages: 'Zprávy',
   taskErrorDetails: 'Chyba úlohy',
   taskErrorLoading: 'Načítání podrobností chyby…',
   taskErrorMissing: 'Řádky ERROR nenalezeny. Poslední záznamy:',

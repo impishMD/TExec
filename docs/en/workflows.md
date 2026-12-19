@@ -45,6 +45,7 @@ Expressions, commands and HTML are not executed. Supported variables:
 | `run.id`, `run.started_by`, `run.url` | Run number, initiator and link |
 | `date`, `time`, `timezone` | Enqueue time in the selected timezone; approval notifications use the time approval became pending |
 | `source.name`, `source.status`, `source.error` | Selected predecessor's name, result and short error excerpt |
+| `source.debug` | [Ansible messages tagged texec_notify](configuration.md) from completed source tasks, up to 1500 characters in total |
 | `approval.deadline` | Approval deadline, or “No deadline” |
 
 The default source combines completed immediate predecessors. You can select a specific
@@ -56,6 +57,7 @@ project chat. Example:
 Approval required: {{ workflow.name }} #{{ run.id }}
 {{ date }} {{ time }} ({{ timezone }})
 Previous step: {{ source.name }} — {{ source.status }}
+{{ source.debug }}
 Error: {{ source.error }}
 Approve before: {{ approval.deadline }}
 {{ run.url }}

@@ -127,6 +127,28 @@ func TestWorkflowNotificationFailurePoliciesAndRetryBudget(t *testing.T) {
 	}
 }
 
+func TestApprovalNotificationUsesTaggedPredecessorOutput(t *testing.T) {
+	store, p, tpl, _, svc := workflowServiceFixture(t)
+	config := notificationConfig()
+	config.Message = "Approve\n{{ source.debug }}\n{{ approval.deadline }}"
+	graph, err := store.CreateWorkflowTemplate(db.WorkflowTemplate{ProjectID: p.ID, Name: "approval", Nodes: []db.WorkflowNode{
+		{ID: 1, TemplateID: tpl.ID}, {ID: 2, Kind: db.WorkflowNodeApprovalKind, Notification: config},
+	}, Edges: []db.WorkflowEdge{{SourceNodeID: 1, DestinationNodeID: 2, Condition: db.WorkflowEdgeOnSuccess}}})
+	require.NoError(t, err)
+	run, err := svc.StartWorkflow(graph, nil)
+	require.NoError(t, err)
+	task := workflowTasks(t, store, run)[0].Task
+	require.NoError(t, store.InsertTaskOutputBatch([]db.TaskOutput{
+		{TaskID: task.ID, Time: tz.Now(), Output: "ordinary"},
+		{TaskID: task.ID, Time: tz.Now(), Output: "[web] v1.2.3", Debug: true},
+	}))
+	finishWorkflowTask(t, store, svc, task, task_logger.TaskSuccessStatus)
+	items, err := store.GetWorkflowNotifications(p.ID, run.ID)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, "Approve\n[web] v1.2.3\nБез ограничения", items[0].Message)
+}
+
 func TestApprovalNotificationIsReconciledButNeverChangesApproval(t *testing.T) {
 	store, p, _, queue, _ := workflowServiceFixture(t)
 	svc := NewWorkflowService(store, store, queue, nil, func(context.Context, int, string, string, string) error { return errors.New("offline") })
@@ -189,6 +211,7 @@ func TestWorkflowNotificationSourceMappingErrorExcerptAndPinnedRevision(t *testi
 	svc := NewWorkflowService(store, store, queue, nil, func(_ context.Context, _ int, text, _, _ string) error { message = text; return nil })
 	config := notificationConfig()
 	config.SourceNodeID = new(-1)
+	config.Message += "\n{{ source.debug }}"
 	graph, err := store.CreateWorkflowTemplate(db.WorkflowTemplate{ProjectID: p.ID, Name: "original", Nodes: []db.WorkflowNode{
 		{ID: -1, TemplateID: tpl.ID}, {ID: -2, Kind: db.WorkflowNodeNotificationKind, Notification: config},
 	}, Edges: []db.WorkflowEdge{{SourceNodeID: -1, DestinationNodeID: -2, Condition: db.WorkflowEdgeOnFailure}}})
@@ -197,6 +220,8 @@ func TestWorkflowNotificationSourceMappingErrorExcerptAndPinnedRevision(t *testi
 	run, err := svc.StartWorkflow(graph, nil)
 	require.NoError(t, err)
 	task := workflowTasks(t, store, run)[0].Task
+	_, err = store.CreateTaskOutput(db.TaskOutput{TaskID: task.ID, Time: tz.Now(), Debug: true, Output: "[web-01] v1.2.3"})
+	require.NoError(t, err)
 	_, err = store.CreateTaskOutput(db.TaskOutput{TaskID: task.ID, Time: tz.Now(), Output: "[ERROR]: Connection refused password=hidden-secret"})
 	require.NoError(t, err)
 	finishWorkflowTask(t, store, svc, task, task_logger.TaskFailStatus)
@@ -208,6 +233,7 @@ func TestWorkflowNotificationSourceMappingErrorExcerptAndPinnedRevision(t *testi
 	require.Equal(t, latest.Nodes[0].ID, *latest.Nodes[1].Notification.SourceNodeID)
 	require.NoError(t, svc.ProcessWorkflowNotifications(context.Background()))
 	require.Contains(t, message, "Connection refused")
+	require.Contains(t, message, "[web-01] v1.2.3")
 	require.Contains(t, message, "shell")
 	require.NotContains(t, message, "hidden-secret")
 	require.NotContains(t, message, "edited message")

@@ -181,7 +181,7 @@ func (p *runningJob) logPipe(reader io.Reader) {
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		p.Log(line)
+		p.Log(task_logger.CommandLine(line))
 	}
 
 	err := scanner.Err()
