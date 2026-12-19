@@ -145,6 +145,15 @@
           :disabled="formSaving"
         ></v-text-field>
 
+        <v-textarea
+          v-model="item.description"
+          :label="$t('description')"
+          outlined
+          dense
+          rows="2"
+          :disabled="formSaving"
+        />
+
         <div style="position: relative">
           <v-autocomplete
             v-model="item.repository_id"

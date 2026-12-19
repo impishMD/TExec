@@ -43,6 +43,28 @@ describe('WorkflowNodeCard.vue', () => {
       expect(w.find('.WorkflowNodeCard__tile--task').exists()).to.equal(true);
     });
 
+    [true, false].forEach((editable) => {
+      it(`shows the current template description in the ${editable ? 'editor' : 'run'}`, async () => {
+        const w = mountCard({ id: 1, kind: 'task', template_id: 7 }, {
+          templates: [
+            { id: 7, name: 'Deploy', description: `  First line\n${XSS_NAME}  ` },
+            { id: 8, name: 'Build', description: '  ' },
+          ],
+        }, editable);
+        await w.vm.$nextTick();
+        const tip = w.find('[role="tooltip"]');
+        expect(tip.find('.TaskDescriptionTooltip__text').text()).to.equal(`First line\n${XSS_NAME}`);
+        expect(tip.find('img').exists()).to.equal(false);
+        expect(w.attributes('aria-label')).to.include('First line');
+        expect(w.find('.WorkflowNodeCard__title').attributes('title')).to.equal(undefined);
+        w.vm.store.nodes[1].template_id = 8;
+        await w.vm.$nextTick();
+        expect(w.find('[role="tooltip"]').exists()).to.equal(false);
+        expect(w.find('.WorkflowNodeCard__title').attributes('title')).to.equal('Build');
+        w.destroy();
+      });
+    });
+
     it('marks a task without a template as incomplete', () => {
       const w = mountCard({ id: 1, kind: 'task', template_id: null });
       const title = w.find('.WorkflowNodeCard__title');

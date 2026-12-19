@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -196,14 +197,21 @@ func UpdateTemplateDescription(w http.ResponseWriter, r *http.Request) {
 	template := helpers.GetFromContext(r, "template").(db.Template)
 
 	var tpl struct {
-		Description string `json:"description"`
+		Description json.RawMessage `json:"description"`
 	}
 
 	if !helpers.Bind(w, r, &tpl) {
 		return
 	}
 
-	err := helpers.Store(r).SetTemplateDescription(template.ProjectID, template.ID, tpl.Description)
+	// A missing field must not accidentally clear the text. Keep accepting null to clear it.
+	var description string
+	if json.Unmarshal(tpl.Description, &description) != nil {
+		helpers.WriteErrorStatus(w, "description must be a string or null", http.StatusBadRequest)
+		return
+	}
+
+	err := helpers.Store(r).SetTemplateDescription(template.ProjectID, template.ID, description)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
@@ -217,6 +225,13 @@ func UpdateTemplateDescription(w http.ResponseWriter, r *http.Request) {
 		Description: fmt.Sprintf("Template ID %d description updated", template.ID),
 	})
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceTemplateUpdate,
+		Target:    audit.ResourceTarget(audit.TargetTemplate, template.ID, template.Name),
+		ProjectID: template.ProjectID,
+		Metadata:  audit.TemplateMetadata{App: string(template.App)},
+	})
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -224,7 +239,8 @@ func UpdateTemplateDescription(w http.ResponseWriter, r *http.Request) {
 func UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	oldTemplate := helpers.GetFromContext(r, "template").(db.Template)
 
-	var template db.Template
+	// Clients that manage other template fields may omit the description.
+	template := db.Template{Description: oldTemplate.Description}
 	if !helpers.Bind(w, r, &template) {
 		return
 	}

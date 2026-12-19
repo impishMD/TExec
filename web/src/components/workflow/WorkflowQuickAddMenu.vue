@@ -60,6 +60,7 @@
             <v-icon small>{{ appIcon(t.app) }}</v-icon>
           </span>
           <v-list-item-title>{{ t.name }}</v-list-item-title>
+          <TaskDescriptionTooltip v-if="t.description" :description="t.description" />
         </v-list-item>
         <v-list-item v-if="filteredTemplates.length === 0" disabled>
           <v-list-item-title class="text--secondary">
@@ -75,10 +76,12 @@
 
 <script>
 import { APP_ICONS } from '@/lib/constants';
+import TaskDescriptionTooltip from '@/components/TaskDescriptionTooltip.vue';
 
 // "Add node" popup: opened from a node's "+" handle, the canvas "+" button or
 // a right click on empty canvas. Emits `add` with { kind, template_id }.
 export default {
+  components: { TaskDescriptionTooltip },
   props: {
     value: Boolean,
     x: { type: Number, default: 0 },

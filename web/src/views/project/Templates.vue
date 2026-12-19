@@ -145,22 +145,15 @@
       }"
     >
       <template v-slot:item.name="{ item }">
-        <v-icon
-          class="mr-3"
-          small
-        >
-          {{ getAppIcon(item.app) }}
-        </v-icon>
-
-        <!--        <v-icon class="mr-3" small>-->
-        <!--          {{ TEMPLATE_TYPE_ICONS[item.type] }}-->
-        <!--        </v-icon>-->
-
         <router-link
           :to="viewId
               ? `/project/${projectId}/views/${viewId}/templates/${item.id}`
               : `/project/${projectId}/templates/${item.id}`"
-        >{{ item.name }}
+          :aria-label="item.description ? `${item.name}, ${item.description}` : null"
+        >
+          <v-icon class="mr-3" small>{{ getAppIcon(item.app) }}</v-icon>
+          {{ item.name }}
+          <TaskDescriptionTooltip v-if="item.description" :description="item.description" />
         </router-link>
       </template>
 
@@ -198,6 +191,7 @@
           <TaskLink
             :task-id="item.last_task.id"
             :label="'#' + item.last_task.id"
+            :description="item.description"
             :tooltip="item.last_task.message"
           />
           <div style="color: gray; font-size: 14px;">
@@ -269,6 +263,7 @@
 import DisplayLabelsMixin from '@/components/DisplayLabelsMixin';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import TaskLink from '@/components/TaskLink.vue';
+import TaskDescriptionTooltip from '@/components/TaskDescriptionTooltip.vue';
 import axios from 'axios';
 import EditViewsForm from '@/components/EditViewsForm.vue';
 import TableSettingsSheet from '@/components/TableSettingsSheet.vue';
@@ -278,7 +273,7 @@ import TaskStatus from '@/components/TaskStatus.vue';
 import socket from '@/socket';
 import NewTaskDialog from '@/components/NewTaskDialog.vue';
 
-import { TEMPLATE_TYPE_ACTION_TITLES, TEMPLATE_TYPE_ICONS } from '@/lib/constants';
+import { TEMPLATE_TYPE_ACTION_TITLES } from '@/lib/constants';
 import EditTemplateDialog from '@/components/EditTemplateDialog.vue';
 import AppsMixin from '@/components/AppsMixin';
 
@@ -288,6 +283,7 @@ export default {
     TableSettingsSheet,
     TaskStatus,
     TaskLink,
+    TaskDescriptionTooltip,
     TaskList,
     EditViewsForm,
     NewTaskDialog,
@@ -299,7 +295,6 @@ export default {
 
   data() {
     return {
-      TEMPLATE_TYPE_ICONS,
       TEMPLATE_TYPE_ACTION_TITLES,
       inventory: null,
       environment: null,
