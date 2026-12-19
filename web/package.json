@@ -1,6 +1,6 @@
 {
   "name": "texec-web",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "sync:api-docs": "node scripts/sync-api-docs.cjs",
