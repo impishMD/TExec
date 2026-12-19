@@ -28,6 +28,27 @@ The secret is displayed only when created or rotated. The database stores its ha
 and subsequent API responses contain only token metadata. Keep tokens in your CI
 secret store; do not commit them or include them in bug reports.
 
+## Task template description
+
+The template and its workflow nodes share one plain-text hover description.
+Use a personal API token or user session. Writes require permission to manage
+project resources.
+
+Set `description` when creating a template. Read it with
+`GET /api/project/{project_id}/templates` or `GET /api/project/{project_id}/templates/{template_id}`.
+Omitting the field in a full template update preserves its value.
+To change just the description, send the following request.
+
+```sh
+curl -X PUT -H "Authorization: Bearer $TEXEC_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"description":"Deploys the test environment"}' \
+  http://localhost:3000/api/project/1/templates/42/description
+```
+
+Send `{"description":""}` or `{"description":null}` to clear the text.
+A successful update returns `204 No Content`. An empty object `{}` returns `400`.
+
 ## Project token permissions
 
 Project tokens use explicit permissions, independently of user roles. Select specific

@@ -298,6 +298,14 @@ func TestTemplateEvents(t *testing.T) {
 	assert.Equal(t, audit.ResourceTarget(audit.TargetTemplate, template.ID, "deploy2"), updated.Event.Target)
 	assert.Equal(t, audit.TemplateMetadata{App: "ansible"}, updated.Event.Metadata)
 
+	r, rec = f.request(http.MethodPut, `{"description":"private notes"}`, map[string]any{"template": template}, nil)
+	w = httptest.NewRecorder()
+	UpdateTemplateDescription(w, r)
+	require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
+	descriptionUpdate := only(t, rec, audit.ResourceTemplateUpdate)
+	assert.Equal(t, audit.ResourceTarget(audit.TargetTemplate, template.ID, template.Name), descriptionUpdate.Event.Target)
+	assert.Equal(t, audit.TemplateMetadata{App: "ansible"}, descriptionUpdate.Event.Metadata)
+
 	inventory, err := f.store.CreateInventory(db.Inventory{Name: "extra", ProjectID: f.project.ID, Type: db.InventoryStatic})
 	require.NoError(t, err)
 	r, rec = f.request(http.MethodPost, "", map[string]any{"template": template, "inventory": inventory}, nil)

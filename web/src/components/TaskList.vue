@@ -20,6 +20,7 @@
         <TaskLink
           :task-id="item.id"
           :label="'#' + item.id"
+          :description="template.description"
         />
         <div style="font-size: 14px;">
           <span v-if="item.message">
