@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v1.7.0
+
+- Added a multiline description field to task template forms. Hover over a template name, run number or workflow task to read the description.
+- Kept the shared description separate from individual run messages.
+- Preserved descriptions when updating other template fields. Description-only updates are audited and reject missing or invalid values.
+- Helm chart 1.7.0 deploys TExec v1.7.0 with existing values.
+
+[English release notes](release-notes/en/v1.7.0.md) · [Русский](release-notes/ru/v1.7.0.md)
+
 ## v1.6.0
 
 - Updated Go, Node.js, Alpine, the automation tools, web dependencies, Swagger UI and CI actions. Docker builds verify the Terraform, OpenTofu and Terragrunt downloads for both architectures.
