@@ -4,6 +4,32 @@ entries:
   - annotations:
       artifacthub.io/license: Apache-2.0
     apiVersion: v2
+    appVersion: 1.8.0
+    created: "2026-12-19T23:00:21.855898205Z"
+    description: Web interface and API for Ansible, Terraform, OpenTofu and scripts
+    digest: fe6732881dc8df86ec2c913a65ae62ad2d27b54a7a08206938fd2fc2c7a79e4b
+    home: https://github.com/impishMD/TExec
+    icon: https://raw.githubusercontent.com/impishMD/TExec/main/web/public/favicon.svg
+    keywords:
+    - ansible
+    - terraform
+    - opentofu
+    - automation
+    kubeVersion: '>=1.26.0-0'
+    maintainers:
+    - name: impishMD
+      url: https://github.com/impishMD
+    name: texec
+    sources:
+    - https://github.com/semaphoreui/charts
+    - https://github.com/impishMD/TExec
+    type: application
+    urls:
+    - https://github.com/impishMD/TExec/releases/download/chart-v1.8.0/texec-1.8.0.tgz
+    version: 1.8.0
+  - annotations:
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
     appVersion: 1.7.0
     created: "2026-12-19T20:42:15.23590872Z"
     description: Web interface and API for Ansible, Terraform, OpenTofu and scripts
@@ -235,4 +261,4 @@ entries:
     urls:
     - https://github.com/impishMD/TExec/releases/download/chart-v1.0.0/texec-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-19T20:42:15.235927473Z"
+generated: "2026-12-19T23:00:21.855928721Z"
