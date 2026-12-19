@@ -54,6 +54,39 @@ describe('Task error popup', () => {
     expect(wrapper.vm.errorOpen).to.equal(false);
     expect(calls).to.have.length(0);
   });
+  it('displays only tagged messages in plain text and keeps errors separate', async () => {
+    render({
+      output: [
+        { output: 'ERROR: actual failure' },
+        { output: 'ERROR: <img src=x>', debug: true },
+        { output: 'ordinary' },
+        { output: '[host] ready', debug: true },
+      ],
+    });
+    expect(wrapper.vm.diagnostic.text).to.equal('ERROR: actual failure\nordinary');
+    const button = wrapper.find('[data-testid="task-messages"]');
+    expect(button.text()).to.contain('taskMessages (2)');
+    await button.trigger('click');
+    await tick();
+    const popup = document.querySelector('[data-testid="task-message-popup"]');
+    expect(popup.querySelector('img')).to.equal(null);
+    expect([...popup.querySelectorAll('pre')].map((p) => p.textContent))
+      .to.deep.equal(['ERROR: <img src=x>', '[host] ready']);
+    expect(calls).to.have.length(0);
+  });
+  it('requests only tagged messages when opening the counter from history', async () => {
+    render({ status: 'success', debugCount: 1 });
+    expect(calls).to.have.length(0);
+    await wrapper.find('[data-testid="task-messages"]').trigger('click');
+    await tick();
+    expect(calls).to.deep.equal(['/api/project/1/tasks/2/output?debug=true']);
+  });
+  it('hides the message button until the first tagged record arrives', async () => {
+    render({ status: 'running', output: [{ output: 'ordinary' }] });
+    expect(wrapper.find('[data-testid="task-messages"]').exists()).to.equal(false);
+    await wrapper.setProps({ output: [{ output: 'tagged', debug: true }] });
+    expect(wrapper.find('[data-testid="task-messages"]').exists()).to.equal(true);
+  });
   it('discards a late response after switching tasks', async () => {
     let resolve;
     axios.get = () => new Promise((done) => { resolve = done; });

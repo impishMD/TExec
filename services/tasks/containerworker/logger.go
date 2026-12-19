@@ -81,7 +81,7 @@ func (l *logger) LogCmd(cmd *exec.Cmd) func() {
 		scanner := bufio.NewScanner(r)
 		scanner.Buffer(make([]byte, 64*1024), 10*1024*1024)
 		for scanner.Scan() {
-			l.Log(scanner.Text())
+			l.Log(task_logger.CommandLine(scanner.Text()))
 		}
 		if err := scanner.Err(); err != nil {
 			l.Logf("Failed to read command output: %v", err)

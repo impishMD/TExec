@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: '无法读取 Telegram 设置。请重新加载表单。',
   alertsDecryptFailed: '无法解密已保存的 Telegram 令牌。请重新输入。',
   alertsChatTooLong: 'Telegram 聊天 ID 过长',
+  taskMessages: '消息',
   taskErrorDetails: '任务错误',
   taskErrorLoading: '正在加载错误详情…',
   taskErrorMissing: '未找到 ERROR 行。最近的日志：',

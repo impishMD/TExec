@@ -111,6 +111,7 @@ export default {
   alertsDecryptFailed: 'Could not decrypt the saved Telegram token. Enter the token again.',
   alertsChatTooLong: 'Telegram chat ID is too long',
 
+  taskMessages: 'Messages',
   taskErrorDetails: 'Task error',
   taskErrorLoading: 'Loading error details…',
   taskErrorMissing: 'No ERROR lines found. Last log entries:',

@@ -47,10 +47,24 @@ func (t *TaskRunner) projectAlertMessage(channel string) string {
 		"task.id": strconv.Itoa(t.Task.ID), "task.started_by": author,
 		"task.url": t.taskLink(), "task.version": version, "task.message": t.Task.Message,
 	}
-	if t.Task.Status == task_logger.TaskFailStatus && strings.Contains(settings.Error, "task.error") && t.pool.workflowRepo != nil {
+	text := settings.Success
+	if t.Task.Status == task_logger.TaskFailStatus {
+		text = settings.Error
+	}
+	wantError := t.Task.Status == task_logger.TaskFailStatus && strings.Contains(text, "task.error") && t.pool.workflowRepo != nil
+	wantDebug := strings.Contains(text, "task.debug")
+	if wantError || wantDebug {
 		// Task output is buffered, including remote runner output. Flush before
 		// reading, without finalizing the Ansible summary ahead of task completion.
 		t.pool.syncLogs(nil, at)
+	}
+	if wantDebug {
+		values["task.debug"], err = t.pool.store.GetTaskDebugSummary(project.ID, t.Task.ID)
+		if err != nil {
+			t.Log("Can't load tagged messages for notification")
+		}
+	}
+	if wantError {
 		if output, err := t.pool.workflowRepo.GetWorkflowTaskOutputTail(project.ID, t.Task.ID); err == nil {
 			values["task.error"] = notificationmessage.ErrorSummary(output)
 		}

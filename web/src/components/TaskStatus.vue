@@ -1,31 +1,36 @@
 <template>
-  <v-menu v-model="errorOpen" :disabled="!canShowError" offset-y bottom
-    :max-width="640" :close-on-content-click="true" content-class="task-error-popover">
-    <template v-slot:activator="{ on, attrs }">
-      <v-chip v-if="status" class="texec-task-status" small outlined
-        :color="getStatusColor(status)" :link="canShowError"
-        v-bind="attrs" v-on="canShowError ? on : {}" @click.stop
-        :aria-label="canShowError ? $t('taskErrorDetails') : humanizeStatus(status)">
-        <v-icon v-if="status !== 'running'" left small>{{ getStatusIcon(status) }}</v-icon>
-        <IndeterminateProgressCircular v-else style="margin-left: -5px;" />
-        {{ humanizeStatus(status) }}
-      </v-chip>
-    </template>
-    <v-card role="dialog" :aria-label="$t('taskErrorDetails')" data-testid="task-error-popup">
-      <v-card-title class="text-subtitle-1">{{ $t('taskErrorDetails') }}</v-card-title>
-      <v-progress-linear v-if="errorLoading" indeterminate />
-      <v-card-text class="texec-scrollbar">
-        <div v-if="errorLoading">{{ $t('taskErrorLoading') }}</div>
-        <div v-else-if="loadError" class="error--text">{{ loadError }}</div>
-        <template v-else>
-          <p v-if="!diagnostic.matched">{{ $t('taskErrorMissing') }}</p>
-          <pre v-if="diagnostic.text">{{ diagnostic.text }}</pre>
-        </template>
-      </v-card-text>
-    </v-card>
-  </v-menu>
+  <span class="task-status-group">
+    <v-menu v-model="errorOpen" :disabled="!canShowError" offset-y bottom
+      :max-width="640" :close-on-content-click="true" content-class="task-error-popover">
+      <template v-slot:activator="{ on, attrs }">
+        <v-chip v-if="status" class="texec-task-status" small outlined
+          :color="getStatusColor(status)" :link="canShowError"
+          v-bind="attrs" v-on="canShowError ? on : {}" @click.stop
+          :aria-label="canShowError ? $t('taskErrorDetails') : humanizeStatus(status)">
+          <v-icon v-if="status !== 'running'" left small>{{ getStatusIcon(status) }}</v-icon>
+          <IndeterminateProgressCircular v-else style="margin-left: -5px;" />
+          {{ humanizeStatus(status) }}
+        </v-chip>
+      </template>
+      <v-card role="dialog" :aria-label="$t('taskErrorDetails')" data-testid="task-error-popup">
+        <v-card-title class="text-subtitle-1">{{ $t('taskErrorDetails') }}</v-card-title>
+        <v-progress-linear v-if="errorLoading" indeterminate />
+        <v-card-text class="texec-scrollbar">
+          <div v-if="errorLoading">{{ $t('taskErrorLoading') }}</div>
+          <div v-else-if="loadError" class="error--text">{{ loadError }}</div>
+          <template v-else>
+            <p v-if="!diagnostic.matched">{{ $t('taskErrorMissing') }}</p>
+            <pre v-if="diagnostic.text">{{ diagnostic.text }}</pre>
+          </template>
+        </v-card-text>
+      </v-card>
+    </v-menu>
+    <TaskMessages v-if="output || debugCount" :project-id="projectId" :task-id="taskId"
+      :count="debugCount" :output="output" />
+  </span>
 </template>
 <script>
+import TaskMessages from '@/components/TaskMessages.vue';
 import axios from 'axios';
 import taskErrors from '@/lib/taskErrors';
 import { getErrorMessage } from '@/lib/error';
@@ -45,11 +50,12 @@ const TaskStatus = Object.freeze({
 });
 
 export default {
-  components: { IndeterminateProgressCircular },
+  components: { IndeterminateProgressCircular, TaskMessages },
   props: {
     status: String,
     projectId: Number,
     taskId: Number,
+    debugCount: Number,
     output: { type: Array, default: null },
   },
 
@@ -179,6 +185,7 @@ export default {
 </script>
 
 <style lang="scss">
+.task-status-group { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .task-error-popover {
   width: min(640px, calc(100vw - 24px));
   max-width: calc(100vw - 24px) !important;

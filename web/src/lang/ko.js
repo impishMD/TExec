@@ -110,6 +110,7 @@ export default {
   alertsSettingsFailed: 'Telegram 설정을 읽을 수 없습니다. 양식을 다시 불러오세요.',
   alertsDecryptFailed: '저장된 Telegram 토큰을 복호화할 수 없습니다. 다시 입력하세요.',
   alertsChatTooLong: 'Telegram 채팅 ID가 너무 깁니다',
+  taskMessages: '메시지',
   taskErrorDetails: '작업 오류',
   taskErrorLoading: '오류 세부 정보 불러오는 중…',
   taskErrorMissing: 'ERROR 줄이 없습니다. 최근 로그 항목:',

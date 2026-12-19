@@ -111,6 +111,15 @@ func (t *TaskRunner) AddLogListener(l task_logger.LogListener) {
 }
 
 func (t *TaskRunner) saveStatus() {
+	var debugCount int
+	if t.Task.End != nil && t.Template.App == db.AppAnsible && len(t.users) != 0 {
+		// After the log barrier the count includes earlier reports on other HA nodes.
+		var err error
+		debugCount, err = t.pool.store.GetTaskDebugCount(t.Task.ProjectID, t.Task.ID)
+		if err != nil {
+			log.WithError(err).Warn("Could not count task messages")
+		}
+	}
 	for _, user := range t.users {
 		b, err := json.Marshal(&map[string]any{
 			"type":        "update",
@@ -121,6 +130,7 @@ func (t *TaskRunner) saveStatus() {
 			"template_id": t.Task.TemplateID,
 			"project_id":  t.Task.ProjectID,
 			"version":     t.Task.Version,
+			"debug_count": debugCount,
 		})
 
 		util.LogPanic(err)

@@ -181,7 +181,7 @@
       <template v-slot:item.status="{ item }">
         <div class="mt-2 mb-2 d-flex" v-if="item.last_task != null">
           <TaskStatus :status="item.last_task.status" :project-id="projectId"
-              :task-id="item.last_task.id" />
+              :task-id="item.last_task.id" :debug-count="item.last_task.debug_count" />
         </div>
         <div v-else class="mt-3 mb-2 d-flex" style="color: gray;">{{ $t('notLaunched') }}</div>
       </template>
@@ -444,9 +444,9 @@ export default {
         })).data;
 
         if (template.last_task) {
-          Object.assign(template.last_task, lastTask);
+          Object.assign(template.last_task, { debug_count: 0 }, lastTask);
         } else {
-          template.last_task = lastTask;
+          template.last_task = { debug_count: 0, ...lastTask };
         }
       }
 

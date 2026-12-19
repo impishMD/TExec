@@ -111,6 +111,7 @@ export default {
   alertsDecryptFailed: 'Не удалось расшифровать сохранённый токен Telegram. Введите токен заново.',
   alertsChatTooLong: 'Слишком длинный ID чата Telegram',
 
+  taskMessages: 'Сообщения',
   taskErrorDetails: 'Ошибка выполнения',
   taskErrorLoading: 'Загрузка ошибки…',
   taskErrorMissing: 'Строки с ERROR не найдены. Последние записи журнала:',
